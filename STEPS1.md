@@ -31,8 +31,8 @@ pre-commit) wired in. Independent of the Phase 0 embedding verdict.
       `contextIsolation` on
 - [ ] `@electron/rebuild` so `better-sqlite3` matches Electron's ABI (CI from day 1)
 - [ ] Vue 3 + Pinia renderer; `vue-i18n` with `de` + `en` locale files
-- [ ] ESLint + Prettier configs
-- [ ] Husky + lint-staged pre-commit hook running the DoD gates
+- [x] ESLint (flat, typescript-eslint) + Prettier configs + npm scripts
+- [x] Husky + lint-staged pre-commit hook running the DoD gates (verified live)
 
 ## Notes / decisions
 
