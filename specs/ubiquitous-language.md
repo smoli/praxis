@@ -67,6 +67,9 @@ The system is understood as **three layers** over the same knowledge.
   - **Native** — a Markdown file authored in the app skips extraction and goes
     straight to enrichment.
 - **Extraction** — deterministic, LLM-free preprocessing of a file into Markdown.
+- **Extractor** — a component that performs Extraction for one or more file types
+  (e.g. plain-text/Markdown passthrough, HTML, PDF). Selected per file by an
+  extractor registry.
 - **Enrichment** — the LLM-driven step that produces atomic pieces, chunk
   embeddings, a summary, derived artifacts, topic placement, and grounded
   relationships for a source.

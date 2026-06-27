@@ -26,6 +26,23 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    // Provenance layer: ingested Source documents + their extracted Markdown.
+    version: 2,
+    up: `
+      CREATE TABLE sources (
+        id            TEXT PRIMARY KEY,
+        kind          TEXT NOT NULL CHECK (kind IN ('import', 'native')),
+        original_path TEXT,
+        markdown      TEXT NOT NULL,
+        content_hash  TEXT NOT NULL,
+        created_at    INTEGER NOT NULL,
+        updated_at    INTEGER NOT NULL
+      );
+      CREATE INDEX idx_sources_original_path ON sources(original_path);
+      CREATE INDEX idx_sources_content_hash ON sources(content_hash);
+    `,
+  },
 ]
 
 /** Apply any migrations newer than the database's current user_version. */
