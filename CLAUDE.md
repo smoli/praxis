@@ -22,10 +22,10 @@ vocabulary, and it is binding:
 - **Consult it whenever uncertain** about what a term means or which word to use.
 - **Use these terms in the implementation** — type names, table/column names,
   functions, MCP tool names, and i18n keys must match the defined vocabulary so the
-  code reads coherently against the spec. A `Piece` in code is the *Atomic piece*
+  code reads coherently against the spec. A `Piece` in code is the _Atomic piece_
   defined there; do not invent synonyms.
 - **Extend it when a new concept emerges** — add or refine the term in
-  `ubiquitous-language.md` *in the same change* that introduces the concept, before
+  `ubiquitous-language.md` _in the same change_ that introduces the concept, before
   the word spreads undefined. Treat this as part of the Definition of Done.
 - **One concept, one word.** If you catch a synonym drifting in (code or docs),
   rename to the canonical term rather than letting both live.
@@ -115,7 +115,7 @@ The mechanical gates (tests, lint, format, typecheck) are enforced by a
 - **All user-facing text is internationalized** via `vue-i18n` — no hardcoded
   strings in components.
 - Maintain **German (`de`) and English (`en`)** translations for every key. A new
-  string lands in *both* locale files in the same change, or the step isn't done.
+  string lands in _both_ locale files in the same change, or the step isn't done.
 - English (`en`) is the source/default locale; keys are stable identifiers
   (e.g. `ingest.dropzone.title`), not English sentences.
 

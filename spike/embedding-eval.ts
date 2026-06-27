@@ -51,7 +51,10 @@ async function evaluateModel(candidate: Candidate, set: EvalSet): Promise<ModelR
   const passageVectors = await embedder.embed(
     set.passages.map((p) => (candidate.passagePrefix ?? '') + p.text),
   )
-  const embedded: Embedded[] = set.passages.map((p, i) => ({ id: p.id, vector: passageVectors[i]! }))
+  const embedded: Embedded[] = set.passages.map((p, i) => ({
+    id: p.id,
+    vector: passageVectors[i]!,
+  }))
 
   const recall10: Record<Slice, number[]> = { de: [], en: [], cross: [] }
   const recall3: Record<Slice, number[]> = { de: [], en: [], cross: [] }
@@ -95,11 +98,15 @@ async function evaluateModel(candidate: Candidate, set: EvalSet): Promise<ModelR
   const reasons: string[] = []
   for (const slice of ['de', 'en'] as const) {
     if (recall10[slice].length && recallAt10BySlice[slice] < GO_NO_GO.recallAt10MonoMin) {
-      reasons.push(`${slice} Recall@10 ${recallAt10BySlice[slice].toFixed(2)} < ${GO_NO_GO.recallAt10MonoMin}`)
+      reasons.push(
+        `${slice} Recall@10 ${recallAt10BySlice[slice].toFixed(2)} < ${GO_NO_GO.recallAt10MonoMin}`,
+      )
     }
   }
   if (recall10.cross.length && recallAt10BySlice.cross < GO_NO_GO.recallAt10CrossMin) {
-    reasons.push(`cross Recall@10 ${recallAt10BySlice.cross.toFixed(2)} < ${GO_NO_GO.recallAt10CrossMin}`)
+    reasons.push(
+      `cross Recall@10 ${recallAt10BySlice.cross.toFixed(2)} < ${GO_NO_GO.recallAt10CrossMin}`,
+    )
   }
   if (p95LatencyMs > GO_NO_GO.p95LatencyMsMax) {
     reasons.push(`p95 latency ${p95LatencyMs.toFixed(0)}ms > ${GO_NO_GO.p95LatencyMsMax}ms`)
@@ -139,9 +146,13 @@ function printReport(reports: ModelReport[], recallWarning: string | null): void
     console.log('')
   }
   const go = reports.some((r) => r.pass)
-  console.log(`VERDICT: ${go ? 'GO — at least one model clears the bar.' : 'NO-GO — escalate (see plan §11 Q1).'}`)
+  console.log(
+    `VERDICT: ${go ? 'GO — at least one model clears the bar.' : 'NO-GO — escalate (see plan §11 Q1).'}`,
+  )
   if (go && recallWarning) {
-    console.log('         (but recall is non-discriminating on this set — treat the GO as plumbing-only.)')
+    console.log(
+      '         (but recall is non-discriminating on this set — treat the GO as plumbing-only.)',
+    )
   }
   console.log(
     '\nNote: latency here is query-embedding time only. Full find-then-expand search\n' +

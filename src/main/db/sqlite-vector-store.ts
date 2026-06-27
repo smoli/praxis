@@ -37,8 +37,7 @@ export class SqliteVectorStore implements VectorStore {
     this.#dimension = dimension
 
     const existing = db.prepare('SELECT dimension FROM vector_config WHERE id = 1').get() as
-      | { dimension: number }
-      | undefined
+      { dimension: number } | undefined
     if (existing && existing.dimension !== dimension) {
       throw new Error(
         `SqliteVectorStore: store was created with dimension ${existing.dimension}, ` +
@@ -56,9 +55,7 @@ export class SqliteVectorStore implements VectorStore {
     )
 
     this.#selectRowid = db.prepare('SELECT rowid FROM knowledge WHERE id = ?')
-    this.#insertMeta = db.prepare(
-      'INSERT INTO knowledge (id, kind, source_id) VALUES (?, ?, ?)',
-    )
+    this.#insertMeta = db.prepare('INSERT INTO knowledge (id, kind, source_id) VALUES (?, ?, ?)')
     this.#updateMeta = db.prepare('UPDATE knowledge SET kind = ?, source_id = ? WHERE id = ?')
     this.#insertVec = db.prepare('INSERT INTO vec_knowledge (rowid, embedding) VALUES (?, ?)')
     this.#deleteVec = db.prepare('DELETE FROM vec_knowledge WHERE rowid = ?')

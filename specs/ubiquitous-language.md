@@ -1,6 +1,6 @@
 # Ubiquitous Language
 
-The shared vocabulary of this project. These terms mean *exactly* what is written
+The shared vocabulary of this project. These terms mean _exactly_ what is written
 here — in the spec, the plan, conversations, commit messages, and **in the code**
 (type names, table names, functions, i18n keys). One concept → one word.
 
@@ -8,11 +8,11 @@ How to use this document:
 
 - **Consult it when uncertain** what a term means or which word to use.
 - **Use these terms in implementation** so names stay coherent across the codebase
-  (a `Piece` in the schema is the *Atomic piece* defined here, not a synonym).
+  (a `Piece` in the schema is the _Atomic piece_ defined here, not a synonym).
 - **Extend it when a new concept emerges** — add the term here in the same change
   that introduces it, rather than letting an undefined word spread.
 - **Don't introduce a synonym** for an existing term. If "fragment" means the same
-  as *Atomic piece*, use *Atomic piece*. If it means something genuinely new,
+  as _Atomic piece_, use _Atomic piece_. If it means something genuinely new,
   define it here.
 
 See [llm-wiki-app.md](llm-wiki-app.md) for the full specification.
@@ -21,11 +21,11 @@ See [llm-wiki-app.md](llm-wiki-app.md) for the full specification.
 
 The system is understood as **three layers** over the same knowledge.
 
-| Layer | Holds | Source of truth? | Audience |
-|---|---|---|---|
-| **Provenance** | Raw source files + their deterministically-extracted full Markdown | Yes | system / "go to original" |
-| **Knowledge** | Atomic pieces, document chunks, summaries, derived artifacts — all embedded/queryable, all traceable to Provenance | No (derived) | LLM + human |
-| **Topic** | A tag-based tree of topics; membership by tagging Knowledge items | No (organizational) | human browsing + LLM scoping |
+| Layer          | Holds                                                                                                              | Source of truth?    | Audience                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------- | ---------------------------- |
+| **Provenance** | Raw source files + their deterministically-extracted full Markdown                                                 | Yes                 | system / "go to original"    |
+| **Knowledge**  | Atomic pieces, document chunks, summaries, derived artifacts — all embedded/queryable, all traceable to Provenance | No (derived)        | LLM + human                  |
+| **Topic**      | A tag-based tree of topics; membership by tagging Knowledge items                                                  | No (organizational) | human browsing + LLM scoping |
 
 - **Provenance layer** — raw originals + extracted Markdown; the source of truth.
 - **Knowledge layer** — everything the LLM derives; never authoritative on its own.
@@ -42,7 +42,7 @@ The system is understood as **three layers** over the same knowledge.
   for retrieval.
 - **Chunk** — overlapping window over a source's full Markdown, embedded. The
   "surrounding context" an atomic hit expands into.
-- **Summary** — a per-source-document summary. Human-facing *and* a compression
+- **Summary** — a per-source-document summary. Human-facing _and_ a compression
   rung in the expansion ladder.
 - **Derived artifact** — a **todo**, **decision**, or **open question** the LLM
   surfaces from a source. First-class, queryable, traceable, and **stateful**

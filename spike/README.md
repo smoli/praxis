@@ -1,7 +1,7 @@
 # Phase 0 — Embedding recall spike
 
 Validates the project's core premise (specs/implementation-plan.md "Phase 0",
-§11 Q1): **can a *local* embedding model give strong enough recall across German
+§11 Q1): **can a _local_ embedding model give strong enough recall across German
 and English — including cross-lingual queries — to commit to local-only?**
 
 If yes → lock the model and build on it. If no → fall back to an embedding API,
@@ -9,16 +9,16 @@ which changes the "fully local" story (spec §4/§8/§10).
 
 ## What's here
 
-| File | Role |
-|---|---|
-| `metrics.ts` | Recall@k, MRR, percentile — pure, unit-tested |
-| `vectors.ts` / `rank.ts` | cosine similarity + ranking — pure, unit-tested |
-| `slices.ts` | classify a query as `de` / `en` / `cross` — unit-tested |
-| `thresholds.ts` | the go/no-go bar |
-| `models.ts` | candidate models (with e5 query/passage prefixes) |
-| `embedder.ts` | transformers.js (ONNX) embedder — the app's intended runtime |
-| `embedding-eval.ts` | the orchestrator (`npm run spike:embedding`) |
-| `data/eval-set.json` | **PLACEHOLDER** data — replace with real DE/EN samples |
+| File                     | Role                                                         |
+| ------------------------ | ------------------------------------------------------------ |
+| `metrics.ts`             | Recall@k, MRR, percentile — pure, unit-tested                |
+| `vectors.ts` / `rank.ts` | cosine similarity + ranking — pure, unit-tested              |
+| `slices.ts`              | classify a query as `de` / `en` / `cross` — unit-tested      |
+| `thresholds.ts`          | the go/no-go bar                                             |
+| `models.ts`              | candidate models (with e5 query/passage prefixes)            |
+| `embedder.ts`            | transformers.js (ONNX) embedder — the app's intended runtime |
+| `embedding-eval.ts`      | the orchestrator (`npm run spike:embedding`)                 |
+| `data/eval-set.json`     | **PLACEHOLDER** data — replace with real DE/EN samples       |
 
 ## Run it
 
@@ -79,11 +79,11 @@ At least one model passing → **GO** (local-only). None → escalate per §11 Q
   `5 x k` (`DISCRIMINATION_FACTOR`). Because of this it also reports **Recall@1 and
   per-slice Recall@3** as discriminators — lean on those (and MRR) until the corpus
   is large, and add **hard distractors** (several similar passages) so the model
-  has to pick the *right* one rather than just a topically-near one.
+  has to pick the _right_ one rather than just a topically-near one.
 - **Latency reported here is query-embedding time only** (after a warmup pass, so
   cold-start doesn't pollute p95). Full find-then-expand search latency at real
   corpus scale belongs to Phase 4, not this spike.
-- **Placeholder data proves the *plumbing*, not the *verdict*.** Don't read a real
+- **Placeholder data proves the _plumbing_, not the _verdict_.** Don't read a real
   GO/NO-GO off the placeholder set.
 - A Python `sentence-transformers` oracle run (to confirm the ONNX port matches the
   model's true ceiling) is recommended in the plan but not yet scripted here.

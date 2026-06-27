@@ -12,15 +12,14 @@ While it works fine, I myself see some chances for improvement. In this concept,
 I want to create a dedicated app, that at the heart still follows the LLM-Wiki approach but makes several improvements
 over how ingestions and organisation works.
 
-* The main carrier for ingested information are still markdown files
-* The Ingestions provides several, determinnistic ways to extract the information from various file-types
-* The ingested information is split up into atomic information pieces that are stored in a vector db as embeddings with metadata and source data
-* The ingested information as a whole is stored as embeddings in the vector db using chunk and overlap
-* During Ingestion other information can be derived, like open questions, todos, decisions, ...
-* The application itself provides a harness for the LLM to work with this informion. For this it provides various tools
-* The application creates the summaries. 
-* The application provides a three column layout with (left to right), project-tree showing the file structure created, Content view displaying one piece of content, Chat-view providing access to an LLM chat.
-
+- The main carrier for ingested information are still markdown files
+- The Ingestions provides several, determinnistic ways to extract the information from various file-types
+- The ingested information is split up into atomic information pieces that are stored in a vector db as embeddings with metadata and source data
+- The ingested information as a whole is stored as embeddings in the vector db using chunk and overlap
+- During Ingestion other information can be derived, like open questions, todos, decisions, ...
+- The application itself provides a harness for the LLM to work with this informion. For this it provides various tools
+- The application creates the summaries.
+- The application provides a three column layout with (left to right), project-tree showing the file structure created, Content view displaying one piece of content, Chat-view providing access to an LLM chat.
 
 # Tech-Stack
 

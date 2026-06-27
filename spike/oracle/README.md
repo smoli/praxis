@@ -13,13 +13,13 @@ cost measurable instead of assumed.
 
 ## Layout
 
-| File | Role |
-|---|---|
-| `metrics.py` | Recall@k / MRR / percentile — exact mirror of `spike/metrics.ts` |
-| `test_metrics.py` | pytest mirror of `spike/metrics.test.ts` (no torch needed) |
-| `models.py` | candidates mapped to their ONNX counterparts |
-| `embedding_eval.py` | the oracle run |
-| `requirements.txt` | heavy deps (torch via sentence-transformers) |
+| File                | Role                                                             |
+| ------------------- | ---------------------------------------------------------------- |
+| `metrics.py`        | Recall@k / MRR / percentile — exact mirror of `spike/metrics.ts` |
+| `test_metrics.py`   | pytest mirror of `spike/metrics.test.ts` (no torch needed)       |
+| `models.py`         | candidates mapped to their ONNX counterparts                     |
+| `embedding_eval.py` | the oracle run                                                   |
+| `requirements.txt`  | heavy deps (torch via sentence-transformers)                     |
 
 ## Run the metric tests (light — no torch)
 

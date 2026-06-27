@@ -6,6 +6,7 @@ cross-lingual recall to commit to local-only (spec §11 Q1). Gates all later pha
 ## Steps
 
 ### Harness (scaffolding — no real model needed)
+
 - [x] Minimal Node/TS toolchain (`package.json`, `tsconfig.json`, `vitest.config.ts`)
 - [x] Pure metrics (`Recall@k`, `MRR`, `percentile`) + tests (beyond happy path)
 - [x] Cosine similarity + ranking + tests
@@ -21,6 +22,7 @@ cross-lingual recall to commit to local-only (spec §11 Q1). Gates all later pha
       recall non-discriminating on the 6-passage set, so GO is plumbing-only)
 
 ### Run on real data (owner-gated)
+
 - [ ] **Owner:** assemble ~20–30 real DE/EN passages + 30–50 labeled queries
       (incl. cross-lingual pairs) → real `eval-set.json`
 - [ ] **Owner:** ratify the go/no-go thresholds in `thresholds.ts`
@@ -31,6 +33,7 @@ cross-lingual recall to commit to local-only (spec §11 Q1). Gates all later pha
 - [ ] Record results; pick a model + dimension, or escalate (API fallback) per §11 Q1
 
 ## Conclusion summary
+
 _(written when the phase is done — commits, decisions, things to flag)_
 
 > Deferred to Phase 1 per the plan: ESLint/Prettier + the DoD pre-commit hook are

@@ -14,14 +14,15 @@ export async function createTransformersEmbedder(modelId: string): Promise<Embed
   const specifier = '@huggingface/transformers'
   let pipe: (texts: string[], opts: Record<string, unknown>) => Promise<{ tolist(): number[][] }>
   try {
-    const mod: { pipeline: (task: string, model: string) => Promise<typeof pipe> } =
-      await import(specifier)
+    const mod: { pipeline: (task: string, model: string) => Promise<typeof pipe> } = await import(
+      specifier
+    )
     pipe = await mod.pipeline('feature-extraction', modelId)
   } catch (err) {
     throw new Error(
       `Could not load "${specifier}" / model "${modelId}". ` +
-        `Install the runtime first:  npm install ${specifier}\n` +
-        `Original error: ${(err as Error).message}`,
+        `Install the runtime first:  npm install ${specifier}`,
+      { cause: err },
     )
   }
 

@@ -23,11 +23,7 @@ describe('SqliteVectorStore', () => {
 
   it('stores records and returns nearest neighbours closest-first with metadata', () => {
     const store = new SqliteVectorStore(openDatabase(), 3)
-    store.upsert([
-      piece('a', [1, 0, 0]),
-      piece('b', [0, 1, 0]),
-      piece('c', [0.9, 0.1, 0], 'src2'),
-    ])
+    store.upsert([piece('a', [1, 0, 0]), piece('b', [0, 1, 0]), piece('c', [0.9, 0.1, 0], 'src2')])
 
     const hits = store.search([1, 0, 0], { k: 2 })
     expect(hits.map((h) => h.id)).toEqual(['a', 'c'])

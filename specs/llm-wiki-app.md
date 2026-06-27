@@ -22,7 +22,7 @@ weeks and hit two concrete inefficiencies:
 - **Ingestion** relies on the LLM's ability to read arbitrary file types
   directly — expensive in tokens and fragile across formats.
 - **Retrieval** relies on the LLM traversing folder structure and index files to
-  *locate* information — burning tokens on navigation before it even reaches the
+  _locate_ information — burning tokens on navigation before it even reaches the
   answer.
 
 The motivation is token economy in daily knowledge work, not privacy and not a
@@ -62,11 +62,11 @@ ingested files after two weeks, expected to grow as they ramp up).
 
 The system is best understood as **three layers** over the same knowledge.
 
-| Layer | Holds | Source of truth? | Audience |
-|---|---|---|---|
-| **Provenance** | Raw source files + their deterministically-extracted full Markdown | Yes | system / "go to original" |
-| **Knowledge** | Atomic pieces, document chunks, summaries, derived artifacts — all embedded/queryable, all traceable to Provenance | No (derived) | LLM + human |
-| **Topic** | A tag-based tree of topics; membership by tagging Knowledge items | No (organizational) | human browsing + LLM scoping |
+| Layer          | Holds                                                                                                              | Source of truth?    | Audience                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------- | ---------------------------- |
+| **Provenance** | Raw source files + their deterministically-extracted full Markdown                                                 | Yes                 | system / "go to original"    |
+| **Knowledge**  | Atomic pieces, document chunks, summaries, derived artifacts — all embedded/queryable, all traceable to Provenance | No (derived)        | LLM + human                  |
+| **Topic**      | A tag-based tree of topics; membership by tagging Knowledge items                                                  | No (organizational) | human browsing + LLM scoping |
 
 The full glossary of domain terms lives in
 [ubiquitous-language.md](ubiquitous-language.md) — the single source for project
@@ -128,9 +128,9 @@ Priority tags: **[M]** must / **[S]** should / **[C]** could for v1.
 - **[M]** Rendered both as **overview lists** (with metadata) and **single-item
   detail views** so the human can read and act.
 - **[M]** Artifacts can carry **typed relationships** to one another (e.g. a
-  decision *supersedes* an earlier one; a question is *answered by* a piece or
+  decision _supersedes_ an earlier one; a question is _answered by_ a piece or
   decision) — see §7.7. These are what let the agent answer "what did we
-  *currently* agree on about X" without returning overturned decisions.
+  _currently_ agree on about X" without returning overturned decisions.
 - Purpose: todos organize the owner's work; decisions provide accountability;
   open questions drive follow-ups.
 
@@ -146,7 +146,7 @@ operate over the corpus. Initial tool set:
 - `list_topics()` / topic-scoped search support.
 - `list_artifacts(type, {topic?, status?, ...})` / `get_artifact(id)` → query
   todos/decisions/questions; supports topic and status filters (e.g. only
-  *current*, non-superseded decisions).
+  _current_, non-superseded decisions).
 - `list_relationships({artifact_id?, type?})` → typed edges (supersedes,
   answered-by) with their traces, so the agent can reason over current vs.
   overturned without re-deriving the connections.
@@ -171,7 +171,7 @@ provide human link-navigation. (The owner's real two-week usage was asking the
 agent "what did we agree on about X", with the LLM exploiting links for reasoning;
 the owner essentially never followed links by hand.) Semantic similarity already
 covers "what else is about the same thing"; these links exist only for relationships
-similarity *cannot* express (direction, type).
+similarity _cannot_ express (direction, type).
 
 - **[M]** v1 link types, **artifact-anchored only**:
   - `decision —supersedes→ decision` — **correctness-critical:** lets the agent
@@ -180,7 +180,7 @@ similarity *cannot* express (direction, type).
     is still open.
 - **[M]** **Creation follows the grounding rule of §7.4:** the LLM **auto-asserts**
   an edge only when it is **extracted from the text** (e.g. "this replaces our
-  earlier decision to…"), always with a trace. Merely *inferred* relationships are
+  earlier decision to…"), always with a trace. Merely _inferred_ relationships are
   **not** auto-created (that would be synthesis); the agent may at most surface a
   candidate. This matches the owner's prior workflow (LLM authored links, human
   never did) while keeping the accountability log honest.
@@ -221,7 +221,7 @@ similarity *cannot* express (direction, type).
 
 ## 10. Assumptions
 
-- A local embedding model exists that is good enough *and* multilingual enough for
+- A local embedding model exists that is good enough _and_ multilingual enough for
   the owner's corpus. (If false, fall back to an embedding API — changes §4 and §8.)
 - Sending the owner's work content to a cloud LLM is acceptable to the owner and
   permitted by their employer (see §11 risk).
@@ -232,7 +232,7 @@ similarity *cannot* express (direction, type).
 ## 11. Risks & Open Questions
 
 1. **Embedding model selection.** Languages are fixed (German + English); the open
-   part is *which* local model and the *acceptance test* for "good enough" — a
+   part is _which_ local model and the _acceptance test_ for "good enough" — a
    concrete recall check on real German/English corpus samples before committing
    to local-only.
 2. **Trace re-anchoring on edit/re-ingest** is the hardest mechanic: mapping
@@ -250,7 +250,7 @@ similarity *cannot* express (direction, type).
 8. **App name** — "LLM-Wiki App" is a placeholder.
 9. **Richer relationship semantics (deferred).** v1 ships only artifact-anchored
    `supersedes` / `answered-by` edges (§7.7). A general knowledge graph over
-   atomic pieces, additional edge types (e.g. *contradicts*, *depends-on*), and an
+   atomic pieces, additional edge types (e.g. _contradicts_, _depends-on_), and an
    emergent-structure view are deliberately out of v1. Any addition must pass the
    §7.7 discipline gate (endpoint stability, trust model, "does similarity already
    cover it"). The edge model is built generic so these remain cheap to add.
@@ -258,7 +258,7 @@ similarity *cannot* express (direction, type).
 ## 12. Acceptance Criteria
 
 - Importing a non-Markdown file produces extracted Markdown, atomic pieces,
-  chunks, a summary, and topic placement — with **no LLM call made to *read* the
+  chunks, a summary, and topic placement — with **no LLM call made to _read_ the
   raw file** (extraction is deterministic).
 - A semantic query returns atomic hits, and the agent can climb the full expansion
   ladder (piece → section → summary → source) through tools, stopping at any rung.
