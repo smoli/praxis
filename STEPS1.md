@@ -28,8 +28,8 @@ pre-commit) wired in. Independent of the Phase 0 embedding verdict.
 ### App shell + tooling
 
 - [x] `electron-vite` skeleton (main / preload / renderer) with `contextIsolation`
-      on; preload bridges a minimal typed `window.api`. **Build-verified** (all
-      three processes compile); GUI launch is owner-verified via `npm run dev`.
+      on; preload bridges a minimal typed `window.api`. Build-verified **and GUI
+      launch confirmed** (`npm run dev` — window + three columns + EN/DE switch).
 - [~] `@electron/rebuild` installed but **not yet run** — deferred until the DB is
   wired into the main process (the shell doesn't import better-sqlite3 yet).
   See note below re: the node-vs-Electron ABI tension.
@@ -58,4 +58,33 @@ pre-commit) wired in. Independent of the Phase 0 embedding verdict.
 
 ## Conclusion summary
 
-_(written when the phase is fully done — commits, decisions, things to flag)_
+Phase 1 core is **done and verified** (storage, tooling gates, app shell). The
+domain schema and `@electron/rebuild` are intentionally deferred to the phases
+that first need them (see notes above), not skipped.
+
+**Commits created:**
+
+- `da4ff33` feat(storage): VectorStore seam over SQLite + sqlite-vec
+- `41658b6` chore(tooling): ESLint + Prettier + Husky pre-commit gates
+- `d37f942` docs: tick ESLint/Prettier/Husky steps in STEPS1
+- `d7ec566` feat(shell): Electron + Vue/Pinia/vue-i18n three-column shell
+
+**Implementation decisions:**
+
+- `sqlite-vec` v0.1.9 with cosine `vec0`; embeddings as `Float32Array`, integer
+  rowid mapped to a `knowledge` meta table; dimension fixed at creation + guarded.
+- Seams (`VectorStore`/`Embedder`/`LLMClient`) are real interfaces with in-memory
+  fakes, so every later phase is TDD-able without Electron, the model, or the CLI.
+- Schema grown incrementally via a `user_version` migration runner.
+- TS split (node `tsconfig.json` + web `tsconfig.web.json` via `vue-tsc`).
+- Electron 42 ESM main/preload; preload emits `.mjs`, main `index.js`.
+
+**Things to flag:**
+
+- **better-sqlite3 ABI tension** (see notes) — resolve when the DB is wired into
+  the main process.
+- **Vue ESLint deferred** — `.vue` is Prettier-only for now.
+- **Electron binary postinstall** can be skipped under sandboxed/`--ignore-scripts`
+  installs; a normal `npm install` fetches it. (Recovered here via
+  `node node_modules/electron/install.js`.)
+- The Phase 0 embedding verdict is still open (awaits a real DE/EN corpus).
