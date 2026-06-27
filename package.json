@@ -37,9 +37,11 @@
     "@eslint/js": "^10.0.1",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.10.0",
+    "@types/turndown": "^5.0.6",
     "@vitejs/plugin-vue": "^6.0.7",
     "@vitest/coverage-v8": "^2.1.0",
     "@vue/test-utils": "^2.4.11",
+    "docx": "^9.7.1",
     "electron": "^42.5.0",
     "electron-vite": "^5.0.0",
     "eslint": "^10.6.0",
@@ -58,8 +60,10 @@
   "dependencies": {
     "@huggingface/transformers": "^4.2.0",
     "better-sqlite3": "^12.11.1",
+    "mammoth": "^1.12.0",
     "pinia": "^3.0.4",
     "sqlite-vec": "^0.1.9",
+    "turndown": "^7.2.4",
     "vue": "^3.5.39",
     "vue-i18n": "^11.4.6"
   }

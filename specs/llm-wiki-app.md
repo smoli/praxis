@@ -244,7 +244,10 @@ similarity _cannot_ express (direction, type).
    Is there a maintenance/merge story, or is occasional manual cleanup acceptable?
 5. **Per-topic summaries** — in or out? Currently only per-source summaries are
    specified.
-6. **File-type coverage** for deterministic extraction is unenumerated.
+6. **File-type coverage** — _resolved._ The corpus contains: HTML, PDF, DOCX, ODT,
+   Markdown, plain text, and Outlook `.msg`. Extractor status: Markdown/text +
+   HTML + DOCX implemented; PDF and `.msg` pending (pure-JS libs); ODT pending and
+   **needs Pandoc** (an external-binary dependency — owner to confirm before adding).
 7. **Compliance risk:** employer's internal information is sent to a third-party
    cloud LLM. Owner must confirm this is permitted.
 8. **App name** — "LLM-Wiki App" is a placeholder.

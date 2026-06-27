@@ -18,13 +18,22 @@ in a later slice.
       content-hash gate (unchanged content is a no-op) — TDD
 - [x] Add **Extractor** to `ubiquitous-language.md`
 
+### Extractors (file types resolved — §11 Q6: HTML, PDF, DOCX, ODT, md, txt, .msg)
+
+- [x] HTML→Markdown extractor (turndown) + shared `htmlToMarkdown`
+- [x] DOCX extractor (mammoth → HTML → Markdown), round-trip TDD
+- [x] `createDefaultExtractorRegistry()` wiring the implemented extractors
+- [ ] PDF extractor (pure-JS, e.g. pdfjs) + fixture
+- [ ] Outlook `.msg` extractor (pure-JS msgreader) — **needs a real `.msg` sample**
+      from the owner to TDD honestly
+- [ ] ODT extractor — **needs Pandoc** (external binary); owner to confirm the
+      dependency before adding
+
 ### Deferred (own slices)
 
-- [ ] HTML→Markdown extractor (turndown) and other content extractors
-- [ ] Pandoc (docx/odt/rtf) + PDF extractors — external binaries; **gated on §11 Q6**
-      (owner to enumerate the file types actually ingested)
 - [ ] Triggers: watched folder (chokidar), drag-drop (IPC), author-in-app
-- [ ] Ingestion queue + bulk confirmation gate (§11 Q3)
+- [ ] Ingestion queue + bulk confirmation gate (§11 Q3) — pairs with Phase 3
+      enrichment cost (extraction itself is cheap)
 
 ## Notes / decisions
 
