@@ -73,10 +73,13 @@ At least one model passing → **GO** (local-only). None → escalate per §11 Q
 - **e5 prefixes matter.** `multilingual-e5-*` needs `query: ` / `passage: `
   prefixes; `models.ts` carries them per-candidate. Wrong prefixes silently wreck
   recall.
-- **Recall@k is non-discriminating on a tiny corpus.** With `passages <= k`, every
-  relevant item fits in the top k and Recall@k = 1.0 for any model. The harness
-  prints a ⚠ and marks any GO as "plumbing-only" when this happens — grow the
-  corpus well beyond 10 before trusting recall.
+- **Recall@k saturates on a small corpus.** Recall@k only discriminates when the
+  corpus is well beyond k. The harness prints a ⚠ and marks any GO as
+  "plumbing-only" when `passages <= k` (trivially 1.0) and a softer warning up to
+  `5 x k` (`DISCRIMINATION_FACTOR`). Because of this it also reports **Recall@1 and
+  per-slice Recall@3** as discriminators — lean on those (and MRR) until the corpus
+  is large, and add **hard distractors** (several similar passages) so the model
+  has to pick the *right* one rather than just a topically-near one.
 - **Latency reported here is query-embedding time only** (after a warmup pass, so
   cold-start doesn't pollute p95). Full find-then-expand search latency at real
   corpus scale belongs to Phase 4, not this spike.

@@ -25,7 +25,8 @@ const LATENCY_REPEATS = Number(process.env.LATENCY_REPEATS ?? 3)
 interface ModelReport {
   model: string
   recallAt10BySlice: Record<Slice, number>
-  recallAt5: number
+  recallAt3BySlice: Record<Slice, number>
+  recallAt1: number
   mrr: number
   p50LatencyMs: number
   p95LatencyMs: number
@@ -53,7 +54,8 @@ async function evaluateModel(candidate: Candidate, set: EvalSet): Promise<ModelR
   const embedded: Embedded[] = set.passages.map((p, i) => ({ id: p.id, vector: passageVectors[i]! }))
 
   const recall10: Record<Slice, number[]> = { de: [], en: [], cross: [] }
-  const recall5: number[] = []
+  const recall3: Record<Slice, number[]> = { de: [], en: [], cross: [] }
+  const recall1: number[] = []
   const rr: number[] = []
   const latencies: number[] = []
 
@@ -73,16 +75,20 @@ async function evaluateModel(candidate: Candidate, set: EvalSet): Promise<ModelR
     const ranked = rankBySimilarity(queryVector!, embedded)
 
     const relevant = new Set(query.relevant)
-    recall10[classifySlice(query, passageLangById)].push(recallAtK(ranked, relevant, 10))
-    recall5.push(recallAtK(ranked, relevant, 5))
+    const slice = classifySlice(query, passageLangById)
+    recall10[slice].push(recallAtK(ranked, relevant, 10))
+    recall3[slice].push(recallAtK(ranked, relevant, 3))
+    recall1.push(recallAtK(ranked, relevant, 1))
     rr.push(reciprocalRank(ranked, relevant))
   }
 
-  const recallAt10BySlice: Record<Slice, number> = {
-    de: mean(recall10.de),
-    en: mean(recall10.en),
-    cross: mean(recall10.cross),
-  }
+  const bySlice = (r: Record<Slice, number[]>): Record<Slice, number> => ({
+    de: mean(r.de),
+    en: mean(r.en),
+    cross: mean(r.cross),
+  })
+  const recallAt10BySlice = bySlice(recall10)
+  const recallAt3BySlice = bySlice(recall3)
   const p50LatencyMs = percentile(latencies, 50)
   const p95LatencyMs = percentile(latencies, 95)
 
@@ -102,7 +108,8 @@ async function evaluateModel(candidate: Candidate, set: EvalSet): Promise<ModelR
   return {
     model: candidate.id,
     recallAt10BySlice,
-    recallAt5: mean(recall5),
+    recallAt3BySlice,
+    recallAt1: mean(recall1),
     mrr: mean(rr),
     p50LatencyMs,
     p95LatencyMs,
@@ -117,11 +124,15 @@ function printReport(reports: ModelReport[], recallWarning: string | null): void
   for (const r of reports) {
     console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.model}`)
     console.log(
-      `      Recall@10  de=${r.recallAt10BySlice.de.toFixed(2)}  ` +
+      `      Recall@10 (gate)  de=${r.recallAt10BySlice.de.toFixed(2)}  ` +
         `en=${r.recallAt10BySlice.en.toFixed(2)}  cross=${r.recallAt10BySlice.cross.toFixed(2)}`,
     )
     console.log(
-      `      Recall@5=${r.recallAt5.toFixed(2)}  MRR=${r.mrr.toFixed(2)}  ` +
+      `      Recall@3  (discr.) de=${r.recallAt3BySlice.de.toFixed(2)}  ` +
+        `en=${r.recallAt3BySlice.en.toFixed(2)}  cross=${r.recallAt3BySlice.cross.toFixed(2)}`,
+    )
+    console.log(
+      `      Recall@1=${r.recallAt1.toFixed(2)}  MRR=${r.mrr.toFixed(2)}  ` +
         `query-embed p50=${r.p50LatencyMs.toFixed(0)}ms p95=${r.p95LatencyMs.toFixed(0)}ms`,
     )
     if (r.reasons.length) console.log(`      ↳ ${r.reasons.join('; ')}`)

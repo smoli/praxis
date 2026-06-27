@@ -48,12 +48,23 @@ def classify_slice(query: dict, passage_lang: dict[str, str]) -> str:
     return query["lang"]
 
 
+# Mirrors DISCRIMINATION_FACTOR in spike/warnings.ts — keep in sync.
+DISCRIMINATION_FACTOR = 5
+
+
 def recall_discrimination_warning(passage_count: int, k: int) -> str | None:
     if passage_count <= k:
         return (
             f"Recall@{k} is non-discriminating: only {passage_count} passages (<= {k}), "
             f"so every relevant item fits in the top {k} and Recall@{k}=1.0 regardless of "
             f"model. Grow the corpus well beyond {k} before trusting the recall verdict."
+        )
+    if passage_count < DISCRIMINATION_FACTOR * k:
+        return (
+            f"Recall@{k} is weakly discriminating: {passage_count} passages is under "
+            f"{DISCRIMINATION_FACTOR}x k ({DISCRIMINATION_FACTOR * k}), so it saturates easily. "
+            f"Lean on Recall@1/@3 and MRR here, and grow the corpus to >= "
+            f"{DISCRIMINATION_FACTOR * k} (ideally with hard distractors)."
         )
     return None
 
@@ -77,7 +88,8 @@ def evaluate(candidate: Candidate, eval_set: dict) -> dict:
     model.encode([candidate.query_prefix + queries[0]["text"]], normalize_embeddings=True)
 
     recall10: dict[str, list[float]] = {"de": [], "en": [], "cross": []}
-    recall5: list[float] = []
+    recall3: dict[str, list[float]] = {"de": [], "en": [], "cross": []}
+    recall1: list[float] = []
     rr: list[float] = []
     latencies: list[float] = []
 
@@ -94,11 +106,14 @@ def evaluate(candidate: Candidate, eval_set: dict) -> dict:
         ranked = [passage_ids[i] for i in np.argsort(-scores, kind="stable")]
 
         relevant = set(q["relevant"])
-        recall10[classify_slice(q, passage_lang)].append(recall_at_k(ranked, relevant, 10))
-        recall5.append(recall_at_k(ranked, relevant, 5))
+        slice_ = classify_slice(q, passage_lang)
+        recall10[slice_].append(recall_at_k(ranked, relevant, 10))
+        recall3[slice_].append(recall_at_k(ranked, relevant, 3))
+        recall1.append(recall_at_k(ranked, relevant, 1))
         rr.append(reciprocal_rank(ranked, relevant))
 
     recall10_by_slice = {s: mean(v) for s, v in recall10.items()}
+    recall3_by_slice = {s: mean(v) for s, v in recall3.items()}
     reasons: list[str] = []
     for s in ("de", "en"):
         if recall10[s] and recall10_by_slice[s] < RECALL10_MONO_MIN:
@@ -113,7 +128,8 @@ def evaluate(candidate: Candidate, eval_set: dict) -> dict:
         "model": candidate.id,
         "onnx": candidate.onnx,
         "recall10": recall10_by_slice,
-        "recall5": mean(recall5),
+        "recall3": recall3_by_slice,
+        "recall1": mean(recall1),
         "mrr": mean(rr),
         "p50": percentile(latencies, 50),
         "p95": p95,
@@ -129,10 +145,11 @@ def print_report(reports: list[dict], warning: str | None) -> None:
     for r in reports:
         print(f"{'PASS' if r['pass'] else 'FAIL'}  {r['model']}")
         print(f"      (ONNX counterpart: {r['onnx']})")
-        rc = r["recall10"]
-        print(f"      Recall@10  de={rc['de']:.2f}  en={rc['en']:.2f}  cross={rc['cross']:.2f}")
+        rc, r3 = r["recall10"], r["recall3"]
+        print(f"      Recall@10 (gate)  de={rc['de']:.2f}  en={rc['en']:.2f}  cross={rc['cross']:.2f}")
+        print(f"      Recall@3  (discr.) de={r3['de']:.2f}  en={r3['en']:.2f}  cross={r3['cross']:.2f}")
         print(
-            f"      Recall@5={r['recall5']:.2f}  MRR={r['mrr']:.2f}  "
+            f"      Recall@1={r['recall1']:.2f}  MRR={r['mrr']:.2f}  "
             f"query-embed p50={r['p50']:.0f}ms p95={r['p95']:.0f}ms"
         )
         if r["reasons"]:
