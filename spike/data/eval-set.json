@@ -1,0 +1,19 @@
+{
+  "_comment": "PLACEHOLDER eval set — replace with ~20-30 real DE/EN passages and 30-50 labeled queries (incl. cross-lingual pairs) before trusting any verdict. Structure is the contract; see spike/README.md.",
+  "passages": [
+    { "id": "p1", "lang": "en", "text": "The application stores embeddings in a local SQLite database using a vector extension." },
+    { "id": "p2", "lang": "de", "text": "Die Anwendung speichert Embeddings in einer lokalen SQLite-Datenbank mit einer Vektor-Erweiterung." },
+    { "id": "p3", "lang": "en", "text": "Decisions extracted during ingestion must always be grounded in the source text." },
+    { "id": "p4", "lang": "de", "text": "Während der Ingestion erkannte Entscheidungen müssen immer im Quelltext belegt sein." },
+    { "id": "p5", "lang": "en", "text": "Atomic pieces are the precise entry points for semantic retrieval." },
+    { "id": "p6", "lang": "de", "text": "Offene Fragen dienen der Nachverfolgung späterer Klärungen." }
+  ],
+  "queries": [
+    { "id": "q1", "lang": "en", "text": "Where are the vector embeddings stored?", "relevant": ["p1", "p2"] },
+    { "id": "q2", "lang": "de", "text": "Wo werden die Vektor-Embeddings gespeichert?", "relevant": ["p2", "p1"] },
+    { "id": "q3", "lang": "en", "text": "Must decisions be supported by the source?", "relevant": ["p3", "p4"] },
+    { "id": "q4", "lang": "de", "text": "Was ist der Einstiegspunkt für die semantische Suche?", "relevant": ["p5"] },
+    { "id": "q5", "lang": "en", "text": "What are atomic pieces used for?", "relevant": ["p5"] },
+    { "id": "q6", "lang": "de", "text": "Wozu dienen offene Fragen?", "relevant": ["p6"] }
+  ]
+}
