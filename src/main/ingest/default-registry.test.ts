@@ -11,10 +11,10 @@ describe('createDefaultExtractorRegistry', () => {
     expect(reg.extractorFor('a.html')?.id).toBe('html')
     expect(reg.extractorFor('a.htm')?.id).toBe('html')
     expect(reg.extractorFor('a.docx')?.id).toBe('docx')
+    expect(reg.extractorFor('a.pdf')?.id).toBe('pdf')
   })
 
-  it('has no extractor yet for the deferred binary formats', () => {
-    expect(reg.extractorFor('a.pdf')).toBeUndefined()
+  it('has no extractor yet for the deferred formats', () => {
     expect(reg.extractorFor('a.msg')).toBeUndefined()
     expect(reg.extractorFor('a.odt')).toBeUndefined()
   })

@@ -23,7 +23,7 @@ in a later slice.
 - [x] HTML→Markdown extractor (turndown) + shared `htmlToMarkdown`
 - [x] DOCX extractor (mammoth → HTML → Markdown), round-trip TDD
 - [x] `createDefaultExtractorRegistry()` wiring the implemented extractors
-- [ ] PDF extractor (pure-JS, e.g. pdfjs) + fixture
+- [x] PDF extractor (pdfjs) — round-trip TDD (written by pdf-lib, read by pdfjs)
 - [ ] Outlook `.msg` extractor (pure-JS msgreader) — **needs a real `.msg` sample**
       from the owner to TDD honestly
 - [ ] ODT extractor — **needs Pandoc** (external binary); owner to confirm the
