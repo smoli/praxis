@@ -1,19 +1,21 @@
 {
   "_comment": "PLACEHOLDER eval set — replace with ~20-30 real DE/EN passages and 30-50 labeled queries (incl. cross-lingual pairs) before trusting any verdict. Structure is the contract; see spike/README.md.",
   "passages": [
-    { "id": "p1", "lang": "en", "text": "The application stores embeddings in a local SQLite database using a vector extension." },
-    { "id": "p2", "lang": "de", "text": "Die Anwendung speichert Embeddings in einer lokalen SQLite-Datenbank mit einer Vektor-Erweiterung." },
-    { "id": "p3", "lang": "en", "text": "Decisions extracted during ingestion must always be grounded in the source text." },
-    { "id": "p4", "lang": "de", "text": "Während der Ingestion erkannte Entscheidungen müssen immer im Quelltext belegt sein." },
-    { "id": "p5", "lang": "en", "text": "Atomic pieces are the precise entry points for semantic retrieval." },
-    { "id": "p6", "lang": "de", "text": "Offene Fragen dienen der Nachverfolgung späterer Klärungen." }
+    { "id": "p1", "lang": "de", "text": "Nicht durch ein Dekret von Präsident Trump, sondern per Brief von Handelsminister Howard Lutnick kann Anthropic sein KI-Modell Claude Mythos wieder anbieten. Dies berichten mehrere US-Medien unabhängig voneinander, nachdem sie Einblick in das Schreiben erhalten hatten. So zitiert CNBC den Minister aus dem Brief: „Ich habe festgestellt, dass geeignete Sicherheitsvorkehrungen getroffen wurden, um bestimmten vertrauenswürdigen Partnern den Zugriff auf das Claude Mythos 5 Modell zu ermöglichen.“ Im Original schreibt Lutnick hier von „Safeguards“, also einer Art Leitplanken, die es KI-Modellen per Jailbreak verbieten sollen, gefährliche Aufgaben zu erledigen. Über das Schreiben berichten auch Semafor und Politico." },
+    { "id": "p2", "lang": "de", "text": "Er ist Deutschlands bekanntester Rentenexperte. Hier sagt Axel Börsch-Supan, welche Probleme er bei der geplanten Reform sieht – und warum er trotzdem auf einen »Big Bang« hofft." },
+    { "id": "p3", "lang": "de", "text": "41,5 Grad – Wetterdienst meldet den nächsten Hitzerekord in Deutschland. Es wird immer heißer: Nach vorläufigen Daten ist am Samstag der nächste Hitzerekord gebrochen worden.Chopin was born in Żelazowa Wola and grew up in Warsaw, which in 1815 became part of Congress Poland. A child prodigy, he completed his musical education and composed his early works in Warsaw before leaving Poland at age 20, less than a month before the outbreak of the November 1830 Uprising; at 21, he settled in Paris. Thereafter he gave only 30 public performances, preferring the more intimate atmosphere of the salon. He supported himself by selling his compositions and giving piano lessons, for which he was in high demand." },
+    { "id": "p4", "lang": "en", "text": "Chopin was born in Żelazowa Wola and grew up in Warsaw, which in 1815 became part of Congress Poland. A child prodigy, he completed his musical education and composed his early works in Warsaw before leaving Poland at age 20, less than a month before the outbreak of the November 1830 Uprising; at 21, he settled in Paris. Thereafter he gave only 30 public performances, preferring the more intimate atmosphere of the salon. He supported himself by selling his compositions and giving piano lessons, for which he was in high demand." },
+    { "id": "p5", "lang": "en", "text": "The systems modeling language (SysML) is a general-purpose modeling language for systems engineering applications. It supports the specification, analysis, design, verification and validation of a broad range of systems and systems-of-systems. SysML was originally developed by an open source specification project, and includes an open source license for distribution and use.[1] SysML is defined as an extension of a subset of the Unified Modeling Language (UML) using UML's profile mechanism. The language's extensions were designed to support systems engineering activities." },
+    { "id": "p6", "lang": "de", "text": "Als Komponist schuf er fast nur Werke für Klavier. Chopins Kompositionsstil ist beeinflusst von der polnischen Volksmusik, der klassischen Tradition Bachs" }
   ],
   "queries": [
-    { "id": "q1", "lang": "en", "text": "Where are the vector embeddings stored?", "relevant": ["p1", "p2"] },
-    { "id": "q2", "lang": "de", "text": "Wo werden die Vektor-Embeddings gespeichert?", "relevant": ["p2", "p1"] },
-    { "id": "q3", "lang": "en", "text": "Must decisions be supported by the source?", "relevant": ["p3", "p4"] },
-    { "id": "q4", "lang": "de", "text": "Was ist der Einstiegspunkt für die semantische Suche?", "relevant": ["p5"] },
+    { "id": "q1", "lang": "en", "text": "Who allowed Anthropic to make Mythos available again?", "relevant": ["p1"] },
+    { "id": "q2", "lang": "de", "text": "Name a country in Europe", "relevant": ["p2", "p3"] },
+    { "id": "q3", "lang": "en", "text": "Was ist der aktuelle Hitzerekord in Deutschland", "relevant": ["p3"] },
+    { "id": "q4", "lang": "de", "text": "Wie hat Chopin zeitweise seinen Lebensunterhalt verdient", "relevant": ["p4"] },
     { "id": "q5", "lang": "en", "text": "What are atomic pieces used for?", "relevant": ["p5"] },
-    { "id": "q6", "lang": "de", "text": "Wozu dienen offene Fragen?", "relevant": ["p6"] }
+    { "id": "q6", "lang": "de", "text": "What was Chopins preferred Instrument?", "relevant": ["p6", "p5"] }
   ]
 }
+
+

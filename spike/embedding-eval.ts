@@ -16,12 +16,18 @@ import { rankBySimilarity, type Embedded } from './rank.js'
 import { classifySlice, type Slice } from './slices.js'
 import { GO_NO_GO } from './thresholds.js'
 import type { EvalSet, Lang } from './types.js'
+import { recallDiscriminationWarning } from './warnings.js'
+
+// How many timed embeds per query. With a warmup pass done first, more samples
+// give a steadier p95 — cheap, since query embedding is fast.
+const LATENCY_REPEATS = Number(process.env.LATENCY_REPEATS ?? 3)
 
 interface ModelReport {
   model: string
   recallAt10BySlice: Record<Slice, number>
   recallAt5: number
   mrr: number
+  p50LatencyMs: number
   p95LatencyMs: number
   pass: boolean
   reasons: string[]
@@ -51,11 +57,20 @@ async function evaluateModel(candidate: Candidate, set: EvalSet): Promise<ModelR
   const rr: number[] = []
   const latencies: number[] = []
 
+  // Warmup: the first inference triggers ONNX graph allocation/optimization for
+  // the batch-1 query shape. Run it untimed so it can't pollute the p95.
+  await embedder.embed([(candidate.queryPrefix ?? '') + (set.queries[0]?.text ?? 'warmup')])
+
   for (const query of set.queries) {
-    const start = performance.now()
-    const [queryVector] = await embedder.embed([(candidate.queryPrefix ?? '') + query.text])
+    const text = (candidate.queryPrefix ?? '') + query.text
+    let queryVector: number[] | undefined
+    for (let r = 0; r < LATENCY_REPEATS; r++) {
+      const start = performance.now()
+      const [vec] = await embedder.embed([text])
+      latencies.push(performance.now() - start)
+      if (r === 0) queryVector = vec
+    }
     const ranked = rankBySimilarity(queryVector!, embedded)
-    latencies.push(performance.now() - start)
 
     const relevant = new Set(query.relevant)
     recall10[classifySlice(query, passageLangById)].push(recallAtK(ranked, relevant, 10))
@@ -68,6 +83,7 @@ async function evaluateModel(candidate: Candidate, set: EvalSet): Promise<ModelR
     en: mean(recall10.en),
     cross: mean(recall10.cross),
   }
+  const p50LatencyMs = percentile(latencies, 50)
   const p95LatencyMs = percentile(latencies, 95)
 
   const reasons: string[] = []
@@ -88,26 +104,38 @@ async function evaluateModel(candidate: Candidate, set: EvalSet): Promise<ModelR
     recallAt10BySlice,
     recallAt5: mean(recall5),
     mrr: mean(rr),
+    p50LatencyMs,
     p95LatencyMs,
     pass: reasons.length === 0,
     reasons,
   }
 }
 
-function printReport(reports: ModelReport[]): void {
+function printReport(reports: ModelReport[], recallWarning: string | null): void {
   console.log('\n=== Phase 0 — embedding recall benchmark ===\n')
+  if (recallWarning) console.log(`⚠ ${recallWarning}\n`)
   for (const r of reports) {
     console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.model}`)
     console.log(
       `      Recall@10  de=${r.recallAt10BySlice.de.toFixed(2)}  ` +
         `en=${r.recallAt10BySlice.en.toFixed(2)}  cross=${r.recallAt10BySlice.cross.toFixed(2)}`,
     )
-    console.log(`      Recall@5=${r.recallAt5.toFixed(2)}  MRR=${r.mrr.toFixed(2)}  p95=${r.p95LatencyMs.toFixed(0)}ms`)
+    console.log(
+      `      Recall@5=${r.recallAt5.toFixed(2)}  MRR=${r.mrr.toFixed(2)}  ` +
+        `query-embed p50=${r.p50LatencyMs.toFixed(0)}ms p95=${r.p95LatencyMs.toFixed(0)}ms`,
+    )
     if (r.reasons.length) console.log(`      ↳ ${r.reasons.join('; ')}`)
     console.log('')
   }
   const go = reports.some((r) => r.pass)
-  console.log(`VERDICT: ${go ? 'GO — at least one model clears the bar.' : 'NO-GO — escalate (see plan §11 Q1).'}\n`)
+  console.log(`VERDICT: ${go ? 'GO — at least one model clears the bar.' : 'NO-GO — escalate (see plan §11 Q1).'}`)
+  if (go && recallWarning) {
+    console.log('         (but recall is non-discriminating on this set — treat the GO as plumbing-only.)')
+  }
+  console.log(
+    '\nNote: latency here is query-embedding time only. Full find-then-expand search\n' +
+      'latency at real corpus scale is measured in Phase 4, not this spike.\n',
+  )
 }
 
 async function main(): Promise<void> {
@@ -124,7 +152,7 @@ async function main(): Promise<void> {
   if (!reports.length) {
     throw new Error('No model could be evaluated. Did you `npm install @huggingface/transformers`?')
   }
-  printReport(reports)
+  printReport(reports, recallDiscriminationWarning(set.passages.length, 10))
 }
 
 main().catch((err) => {

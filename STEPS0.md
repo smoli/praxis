@@ -14,8 +14,11 @@ cross-lingual recall to commit to local-only (spec §11 Q1). Gates all later pha
 - [x] Candidate model list with e5 query/passage prefixes (`models.ts`)
 - [x] transformers.js (ONNX) embedder behind the `Embedder` seam (`embedder.ts`)
 - [x] Benchmark orchestrator (`embedding-eval.ts`) — slices, p95, verdict
+- [x] Warmup pass + query-embed p50/p95 labeling; small-corpus recall guard
 - [x] Placeholder eval set + `spike/README.md`
 - [x] `npm test` green
+- [x] Smoke-tested end-to-end against real ONNX models (plumbing verified;
+      recall non-discriminating on the 6-passage set, so GO is plumbing-only)
 
 ### Run on real data (owner-gated)
 - [ ] **Owner:** assemble ~20–30 real DE/EN passages + 30–50 labeled queries
