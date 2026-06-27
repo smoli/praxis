@@ -11,7 +11,24 @@ vector DB, using deterministic extraction + find-then-expand retrieval.
 
 - **What & why:** [specs/llm-wiki-app.md](specs/llm-wiki-app.md) (the source of truth)
 - **How (phased build):** [specs/implementation-plan.md](specs/implementation-plan.md)
+- **Vocabulary:** [specs/ubiquitous-language.md](specs/ubiquitous-language.md) (see below)
 - **Background:** [specs/Concept.md](specs/Concept.md)
+
+## Ubiquitous language
+
+[specs/ubiquitous-language.md](specs/ubiquitous-language.md) is the project's shared
+vocabulary, and it is binding:
+
+- **Consult it whenever uncertain** about what a term means or which word to use.
+- **Use these terms in the implementation** — type names, table/column names,
+  functions, MCP tool names, and i18n keys must match the defined vocabulary so the
+  code reads coherently against the spec. A `Piece` in code is the *Atomic piece*
+  defined there; do not invent synonyms.
+- **Extend it when a new concept emerges** — add or refine the term in
+  `ubiquitous-language.md` *in the same change* that introduces the concept, before
+  the word spreads undefined. Treat this as part of the Definition of Done.
+- **One concept, one word.** If you catch a synonym drifting in (code or docs),
+  rename to the canonical term rather than letting both live.
 
 ## Tech stack
 
@@ -57,6 +74,9 @@ Rules:
   - Human-owned state survives re-ingestion — a done todo stays done; hand-created
     artifacts are never deleted by re-ingest.
   - One atomic piece can appear under multiple topic nodes.
+  - Superseded decisions are excluded from "current agreements" — a decision with a
+    grounded `supersedes` edge pointing past it is never returned as standing.
+  - A human-removed relationship is never recreated by re-ingestion.
 
 ## Implementation log — STEPS files
 
@@ -84,9 +104,11 @@ Additionally:
 
 - ✅ **Lint, format, and typecheck pass** (ESLint + Prettier + `tsc --noEmit`).
 - ✅ **No new user-facing string is untranslated** (DE + EN both present).
+- ✅ **Ubiquitous language honored** — code uses the canonical terms, and any new
+  concept is added to `ubiquitous-language.md` in the same change.
 
-These are enforced by a **pre-commit hook** (see Conventions) so a commit can't
-land that violates the DoD.
+The mechanical gates (tests, lint, format, typecheck) are enforced by a
+**pre-commit hook** (see Conventions) so a commit can't land that violates them.
 
 ## Internationalization
 

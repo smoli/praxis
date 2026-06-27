@@ -68,24 +68,10 @@ The system is best understood as **three layers** over the same knowledge.
 | **Knowledge** | Atomic pieces, document chunks, summaries, derived artifacts — all embedded/queryable, all traceable to Provenance | No (derived) | LLM + human |
 | **Topic** | A tag-based tree of topics; membership by tagging Knowledge items | No (organizational) | human browsing + LLM scoping |
 
-Glossary:
-
-- **Source document** — one ingested file (or one Markdown file authored in the
-  app). Lives in the Provenance layer as the raw original plus its extracted
-  Markdown.
-- **Atomic piece** — a small, single-idea unit of knowledge extracted by the LLM
-  from a source. Stored as an embedding + metadata + a **trace** (atomic piece →
-  location in the extracted Markdown → raw source file). The precise entry point
-  for retrieval.
-- **Chunk** — overlapping window over a source's full Markdown, embedded. The
-  "surrounding context" an atomic hit expands into.
-- **Summary** — a per-source-document summary. Human-facing *and* a compression
-  rung in the LLM's expansion ladder.
-- **Derived artifact** — a **todo**, **decision**, or **open question** the LLM
-  surfaces from a source. First-class, queryable, traceable, and **stateful**
-  (see §7.4).
-- **Topic** — an organizational tag rendered as a tree node. **Many-to-many:** one
-  atomic piece may belong to several topics and thus appear under several nodes.
+The full glossary of domain terms lives in
+[ubiquitous-language.md](ubiquitous-language.md) — the single source for project
+vocabulary, used consistently in the spec, the plan, and the implementation.
+Terms in **bold** throughout this document are defined there.
 
 ## 7. Functional Requirements
 
@@ -141,6 +127,10 @@ Priority tags: **[M]** must / **[S]** should / **[C]** could for v1.
   LLM-proposed ones.
 - **[M]** Rendered both as **overview lists** (with metadata) and **single-item
   detail views** so the human can read and act.
+- **[M]** Artifacts can carry **typed relationships** to one another (e.g. a
+  decision *supersedes* an earlier one; a question is *answered by* a piece or
+  decision) — see §7.7. These are what let the agent answer "what did we
+  *currently* agree on about X" without returning overturned decisions.
 - Purpose: todos organize the owner's work; decisions provide accountability;
   open questions drive follow-ups.
 
@@ -154,8 +144,12 @@ operate over the corpus. Initial tool set:
 - `get_source(doc_id)` / `get_raw(doc_id)` → extracted Markdown / pointer to the
   original file.
 - `list_topics()` / topic-scoped search support.
-- `list_artifacts(type, filter)` / `get_artifact(id)` → query todos/decisions/
-  questions.
+- `list_artifacts(type, {topic?, status?, ...})` / `get_artifact(id)` → query
+  todos/decisions/questions; supports topic and status filters (e.g. only
+  *current*, non-superseded decisions).
+- `list_relationships({artifact_id?, type?})` → typed edges (supersedes,
+  answered-by) with their traces, so the agent can reason over current vs.
+  overturned without re-deriving the connections.
 - `create_artifact(...)` / `set_artifact_state(id, state)` → human-driven actions
   the agent can perform on request.
 
@@ -168,6 +162,38 @@ under the app's (and owner's) control rather than the agent's.
   content/detail view (one item: a source, a piece, a summary, or an artifact),
   **right** = LLM chat.
 - **[S]** Overview views for artifacts (todo list, decision log, open questions).
+
+### 7.7 Relationships (typed links)
+
+A small set of **typed, directional links** between artifacts/Knowledge entities.
+Their purpose is to give the **LLM relationship context for reasoning** — not to
+provide human link-navigation. (The owner's real two-week usage was asking the
+agent "what did we agree on about X", with the LLM exploiting links for reasoning;
+the owner essentially never followed links by hand.) Semantic similarity already
+covers "what else is about the same thing"; these links exist only for relationships
+similarity *cannot* express (direction, type).
+
+- **[M]** v1 link types, **artifact-anchored only**:
+  - `decision —supersedes→ decision` — **correctness-critical:** lets the agent
+    report only agreements that still hold.
+  - `open_question —answered_by→ piece | decision` — resolves whether a question
+    is still open.
+- **[M]** **Creation follows the grounding rule of §7.4:** the LLM **auto-asserts**
+  an edge only when it is **extracted from the text** (e.g. "this replaces our
+  earlier decision to…"), always with a trace. Merely *inferred* relationships are
+  **not** auto-created (that would be synthesis); the agent may at most surface a
+  candidate. This matches the owner's prior workflow (LLM authored links, human
+  never did) while keeping the accountability log honest.
+- **[M]** **Human override:** any edge can be added or removed by the human; human
+  edits win and **survive re-ingestion** (same ownership model as artifact state).
+- **[M]** **Endpoints are artifact-anchored in v1** (stable, human-owned), which
+  keeps edges clear of the atomic-piece re-anchoring problem (§11 Q2).
+- **[M]** **Extensible by design:** edges are stored generically (a typed
+  relationship with polymorphic endpoints) so new semantics can be added later
+  without schema upheaval. **Discipline gate:** every proposed new edge type must
+  first be weighed against (a) endpoint stability / re-anchoring cost, (b) its
+  creation/trust model, and (c) whether semantic similarity already answers the
+  need for free. Add a type only when similarity genuinely cannot express it.
 
 ## 8. Constraints
 
@@ -222,6 +248,12 @@ under the app's (and owner's) control rather than the agent's.
 7. **Compliance risk:** employer's internal information is sent to a third-party
    cloud LLM. Owner must confirm this is permitted.
 8. **App name** — "LLM-Wiki App" is a placeholder.
+9. **Richer relationship semantics (deferred).** v1 ships only artifact-anchored
+   `supersedes` / `answered-by` edges (§7.7). A general knowledge graph over
+   atomic pieces, additional edge types (e.g. *contradicts*, *depends-on*), and an
+   emergent-structure view are deliberately out of v1. Any addition must pass the
+   §7.7 discipline gate (endpoint stability, trust model, "does similarity already
+   cover it"). The edge model is built generic so these remain cheap to add.
 
 ## 12. Acceptance Criteria
 
@@ -233,6 +265,11 @@ under the app's (and owner's) control rather than the agent's.
 - From any atomic piece, the user/agent can reach the **raw original** file.
 - A decision artifact always carries a trace to a specific source sentence; no
   decision exists without one.
+- Querying "what did we agree on about topic X" returns only **current** decisions:
+  a decision superseded by a grounded `supersedes` edge is excluded (or clearly
+  marked as overturned), never reported as a standing agreement.
+- A `supersedes` / `answered-by` edge auto-created by the LLM always carries a
+  trace; an edge the human removes stays removed across re-ingestion.
 - Marking a todo done, then re-ingesting its source, leaves the todo **done** (state
   survives) while traces are re-anchored to the updated content.
 - One atomic piece can appear under multiple topic nodes.

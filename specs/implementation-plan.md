@@ -50,8 +50,12 @@ Output: chosen model + dimension (locks the schema's vector width).
 `electron-vite` skeleton (main/preload/renderer + typed IPC); `better-sqlite3` +
 `@electron/rebuild`; load `sqlite-vec`, prove a KNN round-trip; design the schema
 (`sources`, `pieces`, `chunks`, `summaries`, vec virtual tables, `topics` +
-`piece_topics`, `artifacts` + `artifact_traces`, anchor records) with migrations;
-a single shared data-access layer used by both app and MCP server.
+`piece_topics`, `artifacts` + `artifact_traces`, anchor records, and a **generic
+`relationships` table** — typed edge with polymorphic `(from_kind, from_id,
+type, to_kind, to_id)`, a trace, `created_by`, and a `human_removed` flag per
+§7.7) with migrations; a single shared data-access layer used by both app and MCP
+server. The relationships table is built generic so future edge types cost a row,
+not a migration; v1 only populates artifact-anchored `supersedes` / `answered_by`.
 Trade-off recorded: embedding dimension is now baked in — model swap = re-embed.
 
 ### Phase 2 — Deterministic extraction + ingestion flavors & triggers (no LLM)
@@ -68,8 +72,12 @@ Orchestrator runs per source: atomic pieces (with exact supporting spans, Zod-
 validated and span-verified), deterministic overlapping chunks, per-source summary,
 derived artifacts, topic placement. Embeddings via the Phase-0 utilityProcess.
 **Decisions must be grounded** — locatable source span required or dropped (§12).
-Topic placement uses `list_topics()` then tags or mints (A4). v1 stance on §11 Q4
-(sprawl): manual cleanup OK; §11 Q5 (per-topic summaries): out for v1.
+Topic placement uses `list_topics()` then tags or mints (A4). **Relationship
+extraction (§7.7):** the LLM auto-asserts `supersedes` / `answered_by` edges
+**only when grounded in the text**, each with a trace — inferred-but-unstated
+relationships are never auto-created (same no-synthesis rule as decisions); a
+human-removed edge is never recreated. v1 stance on §11 Q4 (sprawl): manual
+cleanup OK; §11 Q5 (per-topic summaries): out for v1.
 
 ### Phase 4 — Find-then-expand retrieval (library, no MCP yet)
 `search_pieces(query, topic_scope?, k?)` → query embed → KNN over `vec_pieces` →
@@ -91,8 +99,9 @@ resolves, no danglers.
 ### Phase 6 — Thin MCP server (§7.5)
 `@modelcontextprotocol/sdk` stdio server importing Phase-1/Phase-4 layers. Tools:
 `search_pieces`, `expand`, `get_source`, `get_raw`, `list_topics`,
-`list_artifacts`, `get_artifact`, `create_artifact`, `set_artifact_state` — Zod-
-validated. **No ingestion tool.** Writes go through Phase-5 human-owned-state
+`list_artifacts` (with topic + status filters, e.g. current/non-superseded),
+`get_artifact`, `list_relationships`, `create_artifact`, `set_artifact_state` —
+Zod-validated. **No ingestion tool.** Writes go through Phase-5 human-owned-state
 rules. Provide the `claude` CLI MCP config snippet.
 
 ### Phase 7 — Three-column UI + stateful artifacts (§7.6, §7.4)
@@ -127,4 +136,6 @@ passing.
 - `src/main/ingest/enrichment.ts` — LLM enrichment orchestrator
 - `src/main/retrieval/findThenExpand.ts` — search + expansion ladder + scoping
 - `src/main/ingest/reanchor.ts` — trace re-anchoring + state preservation
+- `src/main/knowledge/relationships.ts` — generic typed-edge model + grounded
+  edge creation + "current vs. superseded" resolution (§7.7)
 - `src/mcp/server.ts` — thin stdio MCP server (§7.5 tools)
