@@ -1,0 +1,18 @@
+{
+  "app": {
+    "title": "Praxis"
+  },
+  "shell": {
+    "tagline": "Local-first knowledge — found, then expanded.",
+    "columns": {
+      "topics": "Topics",
+      "content": "Content",
+      "chat": "Chat"
+    }
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "de": "German"
+  }
+}

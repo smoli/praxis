@@ -1,0 +1,18 @@
+{
+  "app": {
+    "title": "Praxis"
+  },
+  "shell": {
+    "tagline": "Lokal-first Wissen — finden, dann erweitern.",
+    "columns": {
+      "topics": "Themen",
+      "content": "Inhalt",
+      "chat": "Chat"
+    }
+  },
+  "language": {
+    "label": "Sprache",
+    "en": "Englisch",
+    "de": "Deutsch"
+  }
+}

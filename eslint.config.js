@@ -13,6 +13,7 @@ export default tseslint.config(
       '.vite/**',
       'coverage/**',
       'spike/oracle/**', // Python
+      '**/*.vue', // Vue SFC linting deferred (prettier still formats .vue)
     ],
   },
   js.configs.recommended,

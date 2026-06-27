@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { storeToRefs } from 'pinia'
+import { watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { SUPPORTED_LOCALES } from './i18n'
+import { useLocaleStore } from './stores/locale'
+
+const { t, locale } = useI18n()
+const { locale: selectedLocale } = storeToRefs(useLocaleStore())
+
+// The locale store is the source of truth; mirror it into vue-i18n.
+watch(selectedLocale, (next) => (locale.value = next), { immediate: true })
+</script>
+
+<template>
+  <div class="shell">
+    <header class="shell__header">
+      <h1>{{ t('app.title') }}</h1>
+      <p>{{ t('shell.tagline') }}</p>
+      <label class="shell__lang">
+        {{ t('language.label') }}
+        <select v-model="selectedLocale">
+          <option v-for="loc in SUPPORTED_LOCALES" :key="loc" :value="loc">
+            {{ t(`language.${loc}`) }}
+          </option>
+        </select>
+      </label>
+    </header>
+    <main class="shell__columns">
+      <section class="shell__col shell__col--topics">{{ t('shell.columns.topics') }}</section>
+      <section class="shell__col shell__col--content">{{ t('shell.columns.content') }}</section>
+      <section class="shell__col shell__col--chat">{{ t('shell.columns.chat') }}</section>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+.shell__header {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #ddd;
+}
+.shell__columns {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  flex: 1;
+  min-height: 0;
+}
+.shell__col {
+  padding: 1rem;
+  overflow: auto;
+}
+.shell__col--topics,
+.shell__col--content {
+  border-right: 1px solid #ddd;
+}
+</style>
