@@ -25,8 +25,9 @@ cross-lingual recall to commit to local-only (spec §11 Q1). Gates all later pha
       (incl. cross-lingual pairs) → real `eval-set.json`
 - [ ] **Owner:** ratify the go/no-go thresholds in `thresholds.ts`
 - [ ] `npm install @huggingface/transformers`; run `npm run spike:embedding`
-- [ ] (Recommended) Python `sentence-transformers` oracle run to confirm the ONNX
-      port matches the model's true ceiling
+- [x] Python `sentence-transformers` oracle scaffolded (`spike/oracle/`), metrics
+      mirror the TS harness (14 pytest tests green); **owner:** run it on real data
+      to confirm the ONNX port matches the PyTorch ceiling
 - [ ] Record results; pick a model + dimension, or escalate (API fallback) per §11 Q1
 
 ## Conclusion summary

@@ -1,0 +1,6 @@
+# Python oracle for the Phase 0 embedding spike.
+# Heavy (pulls torch). Install into a venv only when you want the reference run;
+# the metric tests (test_metrics.py) need only pytest.
+sentence-transformers>=3.0
+numpy>=1.26
+pytest>=8.0
