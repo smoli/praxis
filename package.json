@@ -12,6 +12,8 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
+    "rebuild:electron": "electron-rebuild -f -w better-sqlite3",
+    "rebuild:node": "npm rebuild better-sqlite3",
     "typecheck": "tsc --noEmit && vue-tsc -p tsconfig.web.json --noEmit",
     "lint": "eslint .",
     "format": "prettier --check .",

@@ -15,13 +15,28 @@ IPC handlers) are TDD'd; the live Electron launch + DB-in-main is owner-verified
 - [x] Integrated `SearchPanel` into the three-column shell; DE/EN i18n keys;
       `electron-vite build` compiles all three processes
 
-## Deferred / owner-verified
+## Main activation
 
-- [ ] Instantiate the retrieval context (open DB + stores) in Electron **main** and
-      register the handlers — needs `@electron/rebuild` for better-sqlite3 (Electron
-      ABI) at dev/package time; `npm test` uses the Node ABI. The live app launch is
-      owner-verified (`npm run dev`).
-- [ ] Topics column wiring + chat column; ingestion UI.
+- [x] `main/index.ts` opens the Index DB + Workspace stores and registers the
+      retrieval handlers on app-ready (build-verified; `electron-vite build` passes).
+- [x] `rebuild:electron` / `rebuild:node` scripts for the ABI swap.
+
+### To run the live app (owner-verified)
+
+```bash
+npm run rebuild:electron   # better-sqlite3 for Electron's ABI
+npm run dev                # launch; SearchPanel queries the Index
+npm run rebuild:node       # before `npm test` again (back to Node ABI)
+```
+
+The Index is populated by ingestion+enrichment (which needs the real `LLMClient`
+spawning the `claude` CLI — not yet wired; see below), or shared with the MCP
+server over the same `.praxis/index.sqlite`.
+
+## Deferred
+
+- [ ] Real `LLMClient` (spawn `claude` CLI) + ingestion/enrichment wiring in the app
+      so the Index fills from the UI; topics + chat columns; ingestion UI.
 
 ## Conclusion summary
 
