@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { renderMarkdown } from '../lib/markdown'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -35,7 +36,9 @@ async function send(): Promise<void> {
     <h2 class="shell__col-title">{{ t('shell.columns.chat') }}</h2>
     <ul class="chat__messages">
       <li v-for="(m, i) in messages" :key="i" :class="`chat__msg chat__msg--${m.role}`">
-        {{ m.text }}
+        <!-- eslint-disable-next-line vue/no-v-html (sanitized in renderMarkdown) -->
+        <div v-if="m.role === 'assistant'" class="chat__md" v-html="renderMarkdown(m.text)"></div>
+        <template v-else>{{ m.text }}</template>
       </li>
       <li v-if="sending" class="chat__msg chat__msg--pending">{{ t('chat.thinking') }}</li>
     </ul>
@@ -89,6 +92,24 @@ async function send(): Promise<void> {
   align-self: flex-start;
   color: #888;
   font-style: italic;
+}
+/* rendered Markdown (v-html escapes scoped styles, so reach in with :deep) */
+.chat__md :deep(:first-child) {
+  margin-top: 0;
+}
+.chat__md :deep(:last-child) {
+  margin-bottom: 0;
+}
+.chat__md :deep(pre) {
+  background: #fff;
+  padding: 0.4rem;
+  border-radius: 4px;
+  overflow: auto;
+}
+.chat__md :deep(code) {
+  background: #fff;
+  padding: 0 0.2rem;
+  border-radius: 3px;
 }
 .chat__form {
   display: flex;

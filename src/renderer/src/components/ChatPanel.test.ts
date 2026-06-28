@@ -42,4 +42,20 @@ describe('ChatPanel', () => {
     await ask(wrapper, '   ')
     expect(chat).not.toHaveBeenCalled()
   })
+
+  it('renders the assistant reply Markdown as HTML', async () => {
+    chat.mockResolvedValue({ reply: '**bold** and `code`', sessionId: 's' })
+    const wrapper = mountPanel()
+    await ask(wrapper, 'q')
+    const html = wrapper.find('.chat__md').html()
+    expect(html).toContain('<strong>bold</strong>')
+    expect(html).toContain('<code>code</code>')
+  })
+
+  it('sanitizes dangerous HTML in a reply', async () => {
+    chat.mockResolvedValue({ reply: 'hi <img src=x onerror=alert(1)>', sessionId: 's' })
+    const wrapper = mountPanel()
+    await ask(wrapper, 'q')
+    expect(wrapper.find('.chat__md').html()).not.toContain('onerror')
+  })
 })
