@@ -48,12 +48,14 @@ in a later slice.
 
 ## Notes / decisions
 
-- **File-as-truth (spec §7.2, decided after this slice):** the **Workspace** (git-
-  tracked files) is the source of truth; SQLite is a rebuildable **Index**. This
-  **supersedes** storing Markdown in the `sources` TEXT column — that store becomes
-  a projection of the files. **Next storage step:** a file-based workspace store
-  (`extracted.md` + YAML frontmatter, `pieces.json`, `relationships.json`) with the
-  SQLite layer rebuilt from it; `SourceStore`/`VectorStore` seams stay.
+- **File-as-truth (spec §7.2) — DONE for sources:** `FileSourceStore` is the
+  source of truth — each Source is `sources/<id>/{original.<ext>, extracted.md}`,
+  with the Markdown body + YAML frontmatter, round-tripped via gray-matter. The
+  `Ingestor` writes here (id derived from path so re-ingest is stable; trailing-
+  newline invariant keeps round-trips exact). The SQLite `SourceStore` stays as the
+  (not-yet-wired) **Index projection** for fast query/scoping in Phase 4.
+- Still to come on the workspace: `pieces.json` + `relationships.json` (written by
+  Phase 3 enrichment), and the Workspace→SQLite indexer.
 - The Import/Native split is about **origin** (file vs authored-in-app), not format:
   a dropped `.md` is an Import that happens to use the passthrough extractor.
 

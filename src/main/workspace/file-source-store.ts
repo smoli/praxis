@@ -1,0 +1,101 @@
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import matter from 'gray-matter'
+import type { Source } from '../../shared/source.js'
+
+/**
+ * The file-based **source of truth** for Source documents (spec §7.2): each Source
+ * is a folder under `<root>/sources/<id>/` containing the raw original and
+ * `extracted.md` (the Markdown carrier + YAML frontmatter for the document-level
+ * metadata). This is git-trackable; the SQLite Index is a rebuildable projection.
+ */
+export class FileSourceStore {
+  readonly #sourcesDir: string
+
+  constructor(root: string) {
+    this.#sourcesDir = join(root, 'sources')
+    mkdirSync(this.#sourcesDir, { recursive: true })
+  }
+
+  has(id: string): boolean {
+    return existsSync(this.#extractedPath(id))
+  }
+
+  get(id: string): Source | undefined {
+    const path = this.#extractedPath(id)
+    if (!existsSync(path)) return undefined
+    const { data, content } = matter(readFileSync(path, 'utf8'))
+    return {
+      id: String(data.id),
+      kind: data.kind as Source['kind'],
+      originalPath: (data.originalPath as string | null) ?? null,
+      markdown: content,
+      contentHash: String(data.contentHash),
+      createdAt: Number(data.createdAt),
+      updatedAt: Number(data.updatedAt),
+    }
+  }
+
+  /** Write the Source's `extracted.md` (frontmatter + Markdown body). */
+  save(source: Source): void {
+    mkdirSync(this.#dir(source.id), { recursive: true })
+    const frontmatter = {
+      id: source.id,
+      kind: source.kind,
+      originalPath: source.originalPath,
+      contentHash: source.contentHash,
+      createdAt: source.createdAt,
+      updatedAt: source.updatedAt,
+    }
+    const body = ensureTrailingNewline(source.markdown)
+    writeFileSync(this.#extractedPath(source.id), matter.stringify(body, frontmatter))
+  }
+
+  /** Persist the raw original alongside the Source (Provenance). */
+  saveOriginal(id: string, originalFilename: string, content: Buffer): void {
+    mkdirSync(this.#dir(id), { recursive: true })
+    writeFileSync(join(this.#dir(id), `original${extension(originalFilename)}`), content)
+  }
+
+  count(): number {
+    if (!existsSync(this.#sourcesDir)) return 0
+    return readdirSync(this.#sourcesDir, { withFileTypes: true }).filter((e) => e.isDirectory())
+      .length
+  }
+
+  #dir(id: string): string {
+    return join(this.#sourcesDir, id)
+  }
+
+  #extractedPath(id: string): string {
+    return join(this.#dir(id), 'extracted.md')
+  }
+}
+
+/** Stable, readable Source id for an imported file (so re-ingest finds it). */
+export function sourceIdForPath(absolutePath: string): string {
+  const stem = basename(absolutePath).replace(/\.[^.]+$/, '')
+  const slug = stem
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+  const hash = createHash('sha256').update(absolutePath).digest('hex').slice(0, 8)
+  return slug ? `${slug}-${hash}` : `source-${hash}`
+}
+
+function extension(filename: string): string {
+  const dot = filename.lastIndexOf('.')
+  return dot >= 0 ? filename.slice(dot) : ''
+}
+
+/**
+ * The Markdown carrier's invariant: a non-empty body ends with exactly one
+ * newline (Markdown-file convention, and what the frontmatter serializer emits),
+ * so what's written and what's read back are identical.
+ */
+export function ensureTrailingNewline(text: string): string {
+  if (text.length === 0 || text.endsWith('\n')) return text
+  return `${text}\n`
+}

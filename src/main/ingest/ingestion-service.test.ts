@@ -2,8 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { openDatabase } from '../db/open-database.js'
-import { SourceStore } from '../db/source-store.js'
+import { FileSourceStore, sourceIdForPath } from '../workspace/file-source-store.js'
 import { ExtractorRegistry } from './extractor.js'
 import { IngestionService } from './ingestion-service.js'
 import { Ingestor } from './ingestor.js'
@@ -17,10 +16,10 @@ describe('IngestionService', () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
   function service() {
-    const store = new SourceStore(openDatabase())
+    const store = new FileSourceStore(join(dir, 'workspace'))
     const registry = new ExtractorRegistry().register(new PlainTextExtractor())
     let n = 0
-    const ingestor = new Ingestor(store, registry, { now: () => 1, newId: () => `id${++n}` })
+    const ingestor = new Ingestor(store, registry, { now: () => 1, newId: () => `native-${++n}` })
     return { svc: new IngestionService(ingestor, registry), store }
   }
 
@@ -32,9 +31,10 @@ describe('IngestionService', () => {
 
   it('ingests supported files and reports source ids', async () => {
     const { svc, store } = service()
-    const results = await svc.ingestPaths([write('a.md', '# A'), write('b.txt', 'B')])
+    const aPath = write('a.md', '# A')
+    const results = await svc.ingestPaths([aPath, write('b.txt', 'B')])
     expect(results.map((r) => r.status)).toEqual(['ingested', 'ingested'])
-    expect(results[0]!.sourceId).toBe('id1')
+    expect(results[0]!.sourceId).toBe(sourceIdForPath(aPath))
     expect(store.count()).toBe(2)
   })
 
@@ -55,6 +55,6 @@ describe('IngestionService', () => {
 
   it('ingests authored markdown as a native source', () => {
     const src = service().svc.ingestAuthored('# authored')
-    expect(src).toMatchObject({ kind: 'native', originalPath: null, markdown: '# authored' })
+    expect(src).toMatchObject({ kind: 'native', originalPath: null, markdown: '# authored\n' })
   })
 })

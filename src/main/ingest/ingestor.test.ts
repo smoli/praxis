@@ -2,24 +2,23 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { openDatabase } from '../db/open-database.js'
-import { SourceStore } from '../db/source-store.js'
+import { FileSourceStore, sourceIdForPath } from '../workspace/file-source-store.js'
 import { ExtractorRegistry } from './extractor.js'
 import { Ingestor } from './ingestor.js'
 import { PlainTextExtractor } from './plain-text-extractor.js'
 
 describe('Ingestor', () => {
-  let dir: string
+  let dir: string // workspace + scratch input files both live under here
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'praxis-ingest-'))
   })
   afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
   function ingestor() {
-    const store = new SourceStore(openDatabase())
+    const store = new FileSourceStore(join(dir, 'workspace'))
     const registry = new ExtractorRegistry().register(new PlainTextExtractor())
     let n = 0
-    const ing = new Ingestor(store, registry, { now: () => 1000, newId: () => `id${++n}` })
+    const ing = new Ingestor(store, registry, { now: () => 1000, newId: () => `native-${++n}` })
     return { ing, store }
   }
 
@@ -31,15 +30,24 @@ describe('Ingestor', () => {
 
   it('imports a markdown file deterministically (no LLM)', async () => {
     const { ing } = ingestor()
-    const src = await ing.ingestFile(write('a.md', '# Title\r\nbody\r\n'))
+    const path = write('a.md', '# Title\r\nbody\r\n')
+    const src = await ing.ingestFile(path)
     expect(src).toMatchObject({
-      id: 'id1',
+      id: sourceIdForPath(path),
       kind: 'import',
       markdown: '# Title\nbody\n',
+      originalPath: path,
       createdAt: 1000,
     })
-    expect(src.originalPath?.endsWith('a.md')).toBe(true)
     expect(src.contentHash).toHaveLength(64)
+  })
+
+  it('persists the source as readable files that round-trip', async () => {
+    const { ing, store } = ingestor()
+    const src = await ing.ingestFile(write('a.md', '# A'))
+    expect(store.get(src.id)).toEqual(src)
+    expect(src.markdown).toBe('# A\n') // trailing-newline invariant
+    expect(store.count()).toBe(1)
   })
 
   it('is a no-op when re-ingesting unchanged content (hash gate)', async () => {
@@ -58,14 +66,19 @@ describe('Ingestor', () => {
     writeFileSync(path, '# v2')
     const second = await ing.ingestFile(path)
     expect(second.id).toBe(first.id)
-    expect(second.markdown).toBe('# v2')
+    expect(second.markdown).toBe('# v2\n')
     expect(second.contentHash).not.toBe(first.contentHash)
     expect(store.count()).toBe(1)
   })
 
   it('ingests native authored markdown with no original path', () => {
     const src = ingestor().ing.ingestNative('# authored')
-    expect(src).toMatchObject({ kind: 'native', originalPath: null, markdown: '# authored' })
+    expect(src).toMatchObject({
+      id: 'native-1',
+      kind: 'native',
+      originalPath: null,
+      markdown: '# authored\n',
+    })
   })
 
   it('throws when no extractor handles the file type', async () => {

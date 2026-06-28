@@ -1,28 +1,34 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
-import type { Source, SourceStore } from '../db/source-store.js'
+import type { Source } from '../../shared/source.js'
+import {
+  ensureTrailingNewline,
+  FileSourceStore,
+  sourceIdForPath,
+} from '../workspace/file-source-store.js'
 import type { ExtractorRegistry } from './extractor.js'
 
 export interface IngestorDeps {
   /** Clock (epoch ms) — inject a fixed value in tests. */
   now?: () => number
-  /** New Source id — inject a deterministic generator in tests. */
+  /** New id for Native sources — inject a deterministic generator in tests. */
   newId?: () => string
 }
 
 /**
- * Brings a Source into the system as Markdown — deterministically, with no LLM
- * (enrichment is Phase 3). Import reads + extracts a file; Native takes authored
- * Markdown directly. Re-ingesting unchanged content is a no-op (content-hash gate).
+ * Brings a Source into the Workspace as Markdown files — deterministically, with
+ * no LLM (enrichment is Phase 3). Import reads + extracts a file (id derived from
+ * its path, so re-ingest is stable); Native takes authored Markdown directly.
+ * Re-ingesting unchanged content is a no-op (content-hash gate).
  */
 export class Ingestor {
-  readonly #store: SourceStore
+  readonly #store: FileSourceStore
   readonly #registry: ExtractorRegistry
   readonly #now: () => number
   readonly #newId: () => string
 
-  constructor(store: SourceStore, registry: ExtractorRegistry, deps: IngestorDeps = {}) {
+  constructor(store: FileSourceStore, registry: ExtractorRegistry, deps: IngestorDeps = {}) {
     this.#store = store
     this.#registry = registry
     this.#now = deps.now ?? (() => Date.now())
@@ -32,38 +38,47 @@ export class Ingestor {
   /** Import: read a file, deterministically extract it to Markdown, persist it. */
   async ingestFile(filePath: string): Promise<Source> {
     const content = await readFile(filePath)
-    const markdown = await this.#registry.extract(basename(filePath), content)
-    return this.#persist('import', filePath, markdown)
+    const markdown = ensureTrailingNewline(
+      await this.#registry.extract(basename(filePath), content),
+    )
+    const id = sourceIdForPath(filePath)
+    const contentHash = hashContent(markdown)
+
+    const existing = this.#store.get(id)
+    // Content-hash gate: unchanged re-ingestion is a no-op.
+    if (existing && existing.contentHash === contentHash) return existing
+
+    this.#store.saveOriginal(id, basename(filePath), content)
+    const now = this.#now()
+    const source: Source = existing
+      ? { ...existing, markdown, contentHash, updatedAt: now }
+      : {
+          id,
+          kind: 'import',
+          originalPath: filePath,
+          markdown,
+          contentHash,
+          createdAt: now,
+          updatedAt: now,
+        }
+    this.#store.save(source)
+    return source
   }
 
   /** Native: persist Markdown authored in the app (no extraction). */
   ingestNative(markdown: string, options: { originalPath?: string | null } = {}): Source {
-    return this.#persist('native', options.originalPath ?? null, markdown)
-  }
-
-  #persist(kind: Source['kind'], originalPath: string | null, markdown: string): Source {
-    const contentHash = hashContent(markdown)
-
-    const existing = originalPath ? this.#store.findByPath(originalPath) : undefined
-    if (existing) {
-      // Content-hash gate: unchanged re-ingestion is a no-op.
-      if (existing.contentHash === contentHash) return existing
-      const updated: Source = { ...existing, kind, markdown, contentHash, updatedAt: this.#now() }
-      this.#store.update(updated)
-      return updated
-    }
-
-    const ts = this.#now()
+    const now = this.#now()
+    const body = ensureTrailingNewline(markdown)
     const source: Source = {
       id: this.#newId(),
-      kind,
-      originalPath,
-      markdown,
-      contentHash,
-      createdAt: ts,
-      updatedAt: ts,
+      kind: 'native',
+      originalPath: options.originalPath ?? null,
+      markdown: body,
+      contentHash: hashContent(body),
+      createdAt: now,
+      updatedAt: now,
     }
-    this.#store.create(source)
+    this.#store.save(source)
     return source
   }
 }
