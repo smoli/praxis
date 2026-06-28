@@ -10,14 +10,19 @@ import { SqliteVectorStore } from '../main/db/sqlite-vector-store.js'
 import { WorkspaceIndexer } from '../main/enrich/workspace-indexer.js'
 import { Expander } from '../main/retrieval/expander.js'
 import { Retriever } from '../main/retrieval/retriever.js'
+import { ArtifactService } from '../main/workspace/artifact-service.js'
 import { FileSourceStore } from '../main/workspace/file-source-store.js'
+import { RelationshipStore } from '../main/workspace/relationship-store.js'
 import { TopicStore } from '../main/workspace/topic-store.js'
 import {
   expand,
   getRaw,
   getSource,
+  listArtifacts,
+  listRelationships,
   listTopics,
   searchPieces,
+  setArtifactState,
   TOOLS,
   type ToolContext,
 } from './tools.js'
@@ -50,9 +55,33 @@ describe('MCP tools', () => {
       updatedAt: 1,
     }
     sources.save(src)
-    sources.saveEnrichment('src1', { summary: 'the gist', topics: ['arch'], artifacts: [] })
+    sources.saveEnrichment('src1', {
+      summary: 'the gist',
+      topics: ['arch'],
+      artifacts: [
+        {
+          id: 'a1',
+          sourceId: 'src1',
+          kind: 'todo',
+          text: 'pick an ORM',
+          trace: { start: 0, end: 3, quote: 'the' },
+          state: 'open',
+          createdBy: 'llm',
+        },
+      ],
+    })
     sources.saveOriginal('src1', 'a.md', Buffer.from('raw'))
     topics.resolve(['arch'])
+    const relationships = new RelationshipStore(workspace)
+    relationships.setSourceRelationships('src1', [
+      {
+        id: 'r1',
+        type: 'supersedes',
+        from: { sourceId: 'src1', trace: { start: 0, end: 1, quote: 't' } },
+        to: { sourceId: 'src1', trace: { start: 2, end: 3, quote: 'e' } },
+        createdBy: 'llm',
+      },
+    ])
     await new WorkspaceIndexer(embedder, vectors, pieces).indexSource(
       { id: 'src1', markdown },
       [
@@ -71,6 +100,8 @@ describe('MCP tools', () => {
       retriever: new Retriever(embedder, vectors, pieces),
       expander: new Expander(pieces, sources),
       topics,
+      artifacts: new ArtifactService(sources),
+      relationships,
       sources,
     }
   }
@@ -107,14 +138,32 @@ describe('MCP tools', () => {
     expect(() => getSource(ctx, { sourceId: 'nope' })).toThrow(/Unknown source/)
   })
 
+  it('list_artifacts / get_artifact / set_artifact_state', async () => {
+    const ctx = await setup()
+    expect(listArtifacts(ctx, {}).artifacts.map((a) => a.id)).toEqual(['a1'])
+    expect(listArtifacts(ctx, { status: 'done' }).artifacts).toEqual([])
+    expect(setArtifactState(ctx, { artifactId: 'a1', state: 'done' }).state).toBe('done')
+    expect(listArtifacts(ctx, { status: 'done' }).artifacts.map((a) => a.id)).toEqual(['a1'])
+  })
+
+  it('list_relationships, optionally by type', async () => {
+    const ctx = await setup()
+    expect(listRelationships(ctx, {}).relationships).toHaveLength(1)
+    expect(listRelationships(ctx, { type: 'answered_by' }).relationships).toEqual([])
+  })
+
   it('the registry exposes every tool and validates input', async () => {
     const ctx = await setup()
     expect(TOOLS.map((t) => t.name).sort()).toEqual([
       'expand',
+      'get_artifact',
       'get_raw',
       'get_source',
+      'list_artifacts',
+      'list_relationships',
       'list_topics',
       'search_pieces',
+      'set_artifact_state',
     ])
     // run() validates with the schema before dispatching.
     const tool = TOOLS.find((t) => t.name === 'expand')!

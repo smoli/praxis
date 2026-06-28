@@ -34,11 +34,15 @@ deliberately NOT a tool (§7.5).
 }
 ```
 
-### Artifact tools (need an artifact projection — next slice)
+### Artifact tools
 
-- [ ] `list_artifacts` (topic + status filters), `get_artifact`,
-      `list_relationships`, `create_artifact`, `set_artifact_state`
-- [ ] An artifact Index projection (or scan frontmatter) to back them
+- [x] `ArtifactService` over the frontmatter truth (scan all sources): `list`
+      (type / status / topic filters), `get`, `setState` (human-owned state) — TDD
+- [x] MCP tools: `list_artifacts`, `get_artifact`, `set_artifact_state`,
+      `list_relationships` (by type) — TDD
+- [ ] `create_artifact` — deferred: a hand-created artifact may have no source span,
+      so the `Artifact.trace` (currently required) needs an optional/owner-note
+      variant; design wrinkle to resolve first.
 
 ## Notes
 
@@ -48,4 +52,24 @@ deliberately NOT a tool (§7.5).
 
 ## Conclusion summary
 
-_(written when the phase is done — commits, decisions, things to flag)_
+**Phase 6 done.** A thin stdio MCP server exposes the whole library to the
+`claude` CLI: `search_pieces`, `expand`, `get_source`, `get_raw`, `list_topics`,
+`list_artifacts`, `get_artifact`, `set_artifact_state`, `list_relationships`. Tool
+handlers are TDD'd against the real services; the SDK wiring is build-verified.
+
+**Decisions:**
+
+- Tool handlers are plain, testable functions; a `TOOLS` registry maps name →
+  schema → handler, and `server.ts` registers them with the SDK (Zod input
+  validation at the boundary).
+- `ArtifactService` queries/mutates the frontmatter **truth** directly (scan), so
+  human-owned state changes persist to the Workspace files. A SQLite artifact
+  projection can come later if scale demands.
+- `TransformersEmbedder` (e5-base@768) added as the real Embedder seam impl.
+
+**Things to flag (deferred):**
+
+- `create_artifact` — needs the trace-optional design for hand-created artifacts.
+- The MCP server isn't yet spawned by a running app (it's a standalone Node
+  entrypoint; wiring the app to launch/configure it is part of the Electron-main
+  integration, which also resolves the better-sqlite3 ABI question).

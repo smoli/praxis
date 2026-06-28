@@ -120,9 +120,15 @@ export class FileSourceStore {
   }
 
   count(): number {
-    if (!existsSync(this.#sourcesDir)) return 0
-    return readdirSync(this.#sourcesDir, { withFileTypes: true }).filter((e) => e.isDirectory())
-      .length
+    return this.allSourceIds().length
+  }
+
+  /** Ids of every Source in the Workspace. */
+  allSourceIds(): string[] {
+    if (!existsSync(this.#sourcesDir)) return []
+    return readdirSync(this.#sourcesDir, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name)
   }
 
   #dir(id: string): string {

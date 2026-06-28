@@ -7,7 +7,9 @@ import { SqliteVectorStore } from '../main/db/sqlite-vector-store.js'
 import { TransformersEmbedder } from '../main/embed/transformers-embedder.js'
 import { Expander } from '../main/retrieval/expander.js'
 import { Retriever } from '../main/retrieval/retriever.js'
+import { ArtifactService } from '../main/workspace/artifact-service.js'
 import { FileSourceStore } from '../main/workspace/file-source-store.js'
+import { RelationshipStore } from '../main/workspace/relationship-store.js'
 import { TopicStore } from '../main/workspace/topic-store.js'
 import { TOOLS, type ToolContext } from './tools.js'
 
@@ -29,6 +31,8 @@ export function createToolContext(workspaceDir: string, indexDbPath: string): To
     retriever: new Retriever(embedder, vectors, pieces),
     expander: new Expander(pieces, sources),
     topics,
+    artifacts: new ArtifactService(sources),
+    relationships: new RelationshipStore(workspaceDir),
   }
 }
 
