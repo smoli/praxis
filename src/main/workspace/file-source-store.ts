@@ -67,6 +67,14 @@ export class FileSourceStore {
     writeFileSync(join(this.#dir(id), `original${extension(originalFilename)}`), content)
   }
 
+  /** Absolute path to the retained raw original, or undefined (e.g. Native). */
+  rawPath(sourceId: string): string | undefined {
+    const dir = this.#dir(sourceId)
+    if (!existsSync(dir)) return undefined
+    const file = readdirSync(dir).find((f) => f.startsWith('original.'))
+    return file ? join(dir, file) : undefined
+  }
+
   /** Write the source's atomic pieces (the machine-owned `pieces.json` sidecar). */
   savePieces(sourceId: string, pieces: Piece[]): void {
     mkdirSync(this.#dir(sourceId), { recursive: true })
