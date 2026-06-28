@@ -1,3 +1,4 @@
+import type { PieceIndex } from '../db/piece-index.js'
 import type { Embedder } from '../../shared/embedder.js'
 import type { Piece } from '../../shared/piece.js'
 import type { VectorRecord, VectorStore } from '../../shared/vector-store.js'
@@ -10,20 +11,24 @@ export interface IndexableSource {
 
 /**
  * Projects a source's enrichment into the SQLite Index: embeds its pieces,
- * (recomputed) chunks, and summary as passages, then upserts the vectors. The
- * Index is rebuildable from the Workspace — this is the build step (and the
- * re-embed step when the model changes).
+ * (recomputed) chunks, and summary as passages and upserts the vectors, and
+ * projects piece metadata + topics into the `PieceIndex` for retrieval. The Index
+ * is rebuildable from the Workspace — this is the build (and re-embed) step.
  */
 export class WorkspaceIndexer {
   readonly #embedder: Embedder
   readonly #store: VectorStore
+  readonly #pieces: PieceIndex
 
-  constructor(embedder: Embedder, store: VectorStore) {
+  constructor(embedder: Embedder, store: VectorStore, pieces: PieceIndex) {
     this.#embedder = embedder
     this.#store = store
+    this.#pieces = pieces
   }
 
   async indexSource(source: IndexableSource, pieces: Piece[], summary: string): Promise<void> {
+    this.#pieces.replaceSourcePieces(source.id, pieces)
+
     const records: VectorRecord[] = []
 
     if (pieces.length > 0) {

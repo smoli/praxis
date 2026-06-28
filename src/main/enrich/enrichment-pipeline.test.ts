@@ -6,6 +6,7 @@ import { FakeEmbedder } from '../../shared/fakes/fake-embedder.js'
 import { FakeLLMClient } from '../../shared/fakes/fake-llm-client.js'
 import type { Source } from '../../shared/source.js'
 import { openDatabase } from '../db/open-database.js'
+import { PieceIndex } from '../db/piece-index.js'
 import { SqliteVectorStore } from '../db/sqlite-vector-store.js'
 import { FileSourceStore } from '../workspace/file-source-store.js'
 import { RelationshipStore } from '../workspace/relationship-store.js'
@@ -42,12 +43,13 @@ describe('EnrichmentPipeline (load -> enrich -> persist -> index)', () => {
     const topics = new TopicStore(workspace)
     const relationships = new RelationshipStore(workspace)
     const embedder = new FakeEmbedder(8)
-    const store = new SqliteVectorStore(openDatabase(), 8)
+    const db = openDatabase()
+    const store = new SqliteVectorStore(db, 8)
     let n = 0
     const pipeline = new EnrichmentPipeline(
       new Enricher(new FakeLLMClient(response), { newId: () => `k${++n}` }),
       { sources, topics, relationships },
-      new WorkspaceIndexer(embedder, store),
+      new WorkspaceIndexer(embedder, store, new PieceIndex(db)),
     )
     return { sources, topics, relationships, embedder, store, pipeline }
   }

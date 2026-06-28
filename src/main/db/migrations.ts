@@ -43,6 +43,28 @@ export const MIGRATIONS: Migration[] = [
       CREATE INDEX idx_sources_content_hash ON sources(content_hash);
     `,
   },
+  {
+    // Index projection of atomic pieces (rebuilt from the Workspace) for
+    // retrieval: piece metadata + trace, and many-to-many topic membership.
+    version: 3,
+    up: `
+      CREATE TABLE pieces (
+        id          TEXT PRIMARY KEY,
+        source_id   TEXT NOT NULL,
+        text        TEXT NOT NULL,
+        trace_start INTEGER NOT NULL,
+        trace_end   INTEGER NOT NULL,
+        trace_quote TEXT NOT NULL
+      );
+      CREATE INDEX idx_pieces_source ON pieces(source_id);
+      CREATE TABLE piece_topics (
+        piece_id TEXT NOT NULL,
+        topic    TEXT NOT NULL,
+        PRIMARY KEY (piece_id, topic)
+      );
+      CREATE INDEX idx_piece_topics_topic ON piece_topics(topic);
+    `,
+  },
 ]
 
 /** Apply any migrations newer than the database's current user_version. */
