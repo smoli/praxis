@@ -24,11 +24,13 @@ CLAUDE.md determinism).
 - [x] Per-source summary
 - [x] Grounded artifacts (todos / decisions / open questions); a decision REQUIRES
       a locatable span or is dropped (no synthesis)
-- [ ] Topic placement: match existing topics or mint new (`list_topics` context)
-      — currently the LLM proposes topic labels; matching/minting against the
-      topic tree is the next slice
-- [ ] Grounded relationships (supersedes / answered-by) — auto-assert only when
-      extracted from the text
+- [x] Topic placement: `TopicStore` canonicalizes LLM labels (match
+      case/whitespace-insensitively or mint), persisted to `topics.json`; the
+      pipeline canonicalizes source + piece topics
+- [x] Grounded relationships (supersedes / answered-by): the LLM proposes
+      fromQuote/toQuote, **both** grounded or the edge is dropped; persisted to
+      `relationships.json` (`RelationshipStore`). v1 is **within-source** (both
+      ends must quote the same source) — cross-source linking is deferred.
 - [x] Embed pieces / chunks / summary via the `Embedder` seam into the Index
       (`WorkspaceIndexer`). Seam refactored to `embedPassages` / `embedQuery` so
       model-specific e5 prefixes live in the impl, not callers.
@@ -51,4 +53,30 @@ CLAUDE.md determinism).
 
 ## Conclusion summary
 
-_(written when the phase is done — commits, decisions, things to flag)_
+**Phase 3 done.** A Source flows end-to-end: deterministic foundations (chunker,
+grounding), LLM enrichment behind the `LLMClient` seam (Zod-validated, every quote
+grounded, ungrounded dropped), durable persistence to the Workspace
+(`pieces.json` + `extracted.md` frontmatter + `topics.json` + `relationships.json`),
+and projection into the rebuildable SQLite Index — with an end-to-end test proving
+a grounded piece is searchable.
+
+**Implementation decisions:**
+
+- The model proposes; the app **validates + grounds**. Pieces/artifacts/relationships
+  carry verbatim quotes; `locateSpan` enforces grounding; anything unmatched is
+  dropped (no synthesis). Tested invariant: a decision without a locatable span is
+  never persisted.
+- `Embedder` seam split into `embedPassages`/`embedQuery` so e5 prefixes live in the
+  implementation.
+- Topics canonicalized via `TopicStore` (match/mint); relationships grounded on both
+  ends.
+
+**Things to flag (deferred):**
+
+- **Cross-source relationships** — v1 grounds both ends within one source; the real
+  use case (decision in B supersedes one in A) needs the agent to reference prior
+  artifacts and is deferred.
+- **Re-enrichment & human-owned state** — re-ingest/re-enrich currently regenerates
+  artifacts/edges fresh; preserving human-owned state and human-removed edges across
+  re-enrichment is **Phase 5** (re-anchoring).
+- Enrichment is not yet wired into the Electron main process (better-sqlite3 ABI).

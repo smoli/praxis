@@ -27,6 +27,17 @@ export const enrichmentResponseSchema = z.object({
       }),
     )
     .default([]),
+  relationships: z
+    .array(
+      z.object({
+        type: z.enum(['supersedes', 'answered_by']),
+        /** Verbatim span of the "from" end (e.g. the superseding decision). */
+        fromQuote: z.string().min(1),
+        /** Verbatim span of the "to" end (e.g. the superseded decision). */
+        toQuote: z.string().min(1),
+      }),
+    )
+    .default([]),
 })
 
 export type EnrichmentResponse = z.infer<typeof enrichmentResponseSchema>

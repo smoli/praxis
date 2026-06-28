@@ -1,6 +1,7 @@
 import type { Artifact } from '../../shared/artifact.js'
 import type { LLMClient } from '../../shared/llm-client.js'
 import type { Piece } from '../../shared/piece.js'
+import type { Relationship } from '../../shared/relationship.js'
 import { buildEnrichmentPrompt, ENRICHMENT_SYSTEM } from './enrichment-prompt.js'
 import { enrichmentResponseSchema } from './enrichment-schema.js'
 import { locateSpan } from './grounding.js'
@@ -15,6 +16,7 @@ export interface EnrichmentResult {
   topics: string[]
   pieces: Piece[]
   artifacts: Artifact[]
+  relationships: Relationship[]
 }
 
 export interface EnricherDeps {
@@ -64,7 +66,21 @@ export class Enricher {
       })
     }
 
-    return { summary: response.summary, topics: response.topics, pieces, artifacts }
+    const relationships: Relationship[] = []
+    for (const r of response.relationships) {
+      const from = locateSpan(source.markdown, r.fromQuote)
+      const to = locateSpan(source.markdown, r.toQuote)
+      if (!from || !to) continue // both ends must be grounded (v1: within this source)
+      relationships.push({
+        id: this.#newId(),
+        type: r.type,
+        from: { sourceId: source.id, trace: from },
+        to: { sourceId: source.id, trace: to },
+        createdBy: 'llm',
+      })
+    }
+
+    return { summary: response.summary, topics: response.topics, pieces, artifacts, relationships }
   }
 }
 

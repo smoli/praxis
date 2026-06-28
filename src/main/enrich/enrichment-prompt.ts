@@ -12,12 +12,18 @@ Return ONLY a JSON object with this shape:
   ],
   "artifacts": [                    // todos / decisions / open questions found IN the text
     { "kind": "todo" | "decision" | "open_question", "text": string, "quote": string }
+  ],
+  "relationships": [                // only when the text explicitly states the link
+    { "type": "supersedes" | "answered_by", "fromQuote": string, "toQuote": string }
   ]
 }
 Rules:
-- Every "quote" MUST be copied VERBATIM from the document (exact characters), so it
-  can be located in the source. If you cannot quote it verbatim, omit the item.
+- Every "quote"/"fromQuote"/"toQuote" MUST be copied VERBATIM from the document
+  (exact characters), so it can be located in the source. If you cannot quote it
+  verbatim, omit the item.
 - A "decision" must be explicitly stated in the text — never inferred.
+- Only assert a relationship the text states outright (e.g. "this replaces our
+  earlier decision to ..."). Never infer one.
 - Keep pieces atomic: one idea each.`
 
 export function buildEnrichmentPrompt(markdown: string): string {

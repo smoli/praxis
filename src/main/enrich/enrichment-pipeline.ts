@@ -1,20 +1,33 @@
 import type { FileSourceStore } from '../workspace/file-source-store.js'
+import type { RelationshipStore } from '../workspace/relationship-store.js'
+import type { TopicStore } from '../workspace/topic-store.js'
 import type { Enricher, EnrichmentResult } from './enrichment.js'
 import type { WorkspaceIndexer } from './workspace-indexer.js'
 
+export interface PipelineStores {
+  sources: FileSourceStore
+  topics: TopicStore
+  relationships: RelationshipStore
+}
+
 /**
- * Ties the enrichment loop together for an already-ingested Source: load it from
- * the Workspace, enrich, persist (pieces.json + summary/topics/artifacts into
- * frontmatter), and project into the SQLite Index.
+ * Ties the enrichment loop together for an already-ingested Source: load it,
+ * enrich, canonicalize topics (match/mint), persist (pieces.json +
+ * summary/topics/artifacts frontmatter + relationships.json), and project into
+ * the SQLite Index.
  */
 export class EnrichmentPipeline {
   readonly #enricher: Enricher
   readonly #sources: FileSourceStore
+  readonly #topics: TopicStore
+  readonly #relationships: RelationshipStore
   readonly #indexer: WorkspaceIndexer
 
-  constructor(enricher: Enricher, sources: FileSourceStore, indexer: WorkspaceIndexer) {
+  constructor(enricher: Enricher, stores: PipelineStores, indexer: WorkspaceIndexer) {
     this.#enricher = enricher
-    this.#sources = sources
+    this.#sources = stores.sources
+    this.#topics = stores.topics
+    this.#relationships = stores.relationships
     this.#indexer = indexer
   }
 
@@ -25,14 +38,19 @@ export class EnrichmentPipeline {
     const input = { id: source.id, markdown: source.markdown }
     const result = await this.#enricher.enrich(input)
 
-    this.#sources.savePieces(sourceId, result.pieces)
+    // Canonicalize topics (match existing or mint) on the source and each piece.
+    const topics = this.#topics.resolve(result.topics)
+    const pieces = result.pieces.map((p) => ({ ...p, topics: this.#topics.resolve(p.topics) }))
+
+    this.#sources.savePieces(sourceId, pieces)
     this.#sources.saveEnrichment(sourceId, {
       summary: result.summary,
-      topics: result.topics,
+      topics,
       artifacts: result.artifacts,
     })
-    await this.#indexer.indexSource(input, result.pieces, result.summary)
+    this.#relationships.setSourceRelationships(sourceId, result.relationships)
+    await this.#indexer.indexSource(input, pieces, result.summary)
 
-    return result
+    return { ...result, topics, pieces }
   }
 }
