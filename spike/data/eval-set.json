@@ -1,21 +1,512 @@
 {
-  "_comment": "PLACEHOLDER eval set — replace with ~20-30 real DE/EN passages and 30-50 labeled queries (incl. cross-lingual pairs) before trusting any verdict. Structure is the contract; see spike/README.md.",
+  "_comment": "Cross-lingual DE/EN retrieval eval set — 50 passages, 45 labeled queries. Passages are real Wikipedia-grounded facts. lang = dominant language of the passage; four passages are intentionally MIXED DE+EN (chopin_mixed=de-lead, k2_en_mixed=en-lead, dday_mixed=en-lead, einstein_mixed=de-lead, gutenberg_mixed=de-lead) so a query in one language can be answered by a span in the other WITHIN the same passage. 20 queries have >1 relevant passage; many are cross-lingual (query lang != relevant passage lang). Every passage is the gold answer to at least one query. See spike/README.md for the contract.",
   "passages": [
-    { "id": "p1", "lang": "de", "text": "Nicht durch ein Dekret von Präsident Trump, sondern per Brief von Handelsminister Howard Lutnick kann Anthropic sein KI-Modell Claude Mythos wieder anbieten. Dies berichten mehrere US-Medien unabhängig voneinander, nachdem sie Einblick in das Schreiben erhalten hatten. So zitiert CNBC den Minister aus dem Brief: „Ich habe festgestellt, dass geeignete Sicherheitsvorkehrungen getroffen wurden, um bestimmten vertrauenswürdigen Partnern den Zugriff auf das Claude Mythos 5 Modell zu ermöglichen.“ Im Original schreibt Lutnick hier von „Safeguards“, also einer Art Leitplanken, die es KI-Modellen per Jailbreak verbieten sollen, gefährliche Aufgaben zu erledigen. Über das Schreiben berichten auch Semafor und Politico." },
-    { "id": "p2", "lang": "de", "text": "Er ist Deutschlands bekanntester Rentenexperte. Hier sagt Axel Börsch-Supan, welche Probleme er bei der geplanten Reform sieht – und warum er trotzdem auf einen »Big Bang« hofft." },
-    { "id": "p3", "lang": "de", "text": "41,5 Grad – Wetterdienst meldet den nächsten Hitzerekord in Deutschland. Es wird immer heißer: Nach vorläufigen Daten ist am Samstag der nächste Hitzerekord gebrochen worden.Chopin was born in Żelazowa Wola and grew up in Warsaw, which in 1815 became part of Congress Poland. A child prodigy, he completed his musical education and composed his early works in Warsaw before leaving Poland at age 20, less than a month before the outbreak of the November 1830 Uprising; at 21, he settled in Paris. Thereafter he gave only 30 public performances, preferring the more intimate atmosphere of the salon. He supported himself by selling his compositions and giving piano lessons, for which he was in high demand." },
-    { "id": "p4", "lang": "en", "text": "Chopin was born in Żelazowa Wola and grew up in Warsaw, which in 1815 became part of Congress Poland. A child prodigy, he completed his musical education and composed his early works in Warsaw before leaving Poland at age 20, less than a month before the outbreak of the November 1830 Uprising; at 21, he settled in Paris. Thereafter he gave only 30 public performances, preferring the more intimate atmosphere of the salon. He supported himself by selling his compositions and giving piano lessons, for which he was in high demand." },
-    { "id": "p5", "lang": "en", "text": "The systems modeling language (SysML) is a general-purpose modeling language for systems engineering applications. It supports the specification, analysis, design, verification and validation of a broad range of systems and systems-of-systems. SysML was originally developed by an open source specification project, and includes an open source license for distribution and use.[1] SysML is defined as an extension of a subset of the Unified Modeling Language (UML) using UML's profile mechanism. The language's extensions were designed to support systems engineering activities." },
-    { "id": "p6", "lang": "de", "text": "Als Komponist schuf er fast nur Werke für Klavier. Chopins Kompositionsstil ist beeinflusst von der polnischen Volksmusik, der klassischen Tradition Bachs" }
+    {
+      "id": "chopin_de_bio",
+      "lang": "de",
+      "text": "Frédéric Chopin wurde 1810 in Żelazowa Wola in der Nähe von Warschau geboren und wuchs in Warschau auf. Als musikalisches Wunderkind verließ er Polen im Alter von 20 Jahren und ließ sich schließlich in Paris nieder. Dort bestritt er seinen Lebensunterhalt vor allem durch Klavierunterricht und den Verkauf seiner Kompositionen."
+    },
+    {
+      "id": "chopin_en_style",
+      "lang": "en",
+      "text": "As a composer, Chopin wrote almost exclusively for the piano. His style was shaped by Polish folk music as well as by the classical tradition of Bach and Mozart. Although celebrated as a virtuoso, he gave very few public concerts, preferring the intimacy of the private salon."
+    },
+    {
+      "id": "chopin_mixed",
+      "lang": "de",
+      "text": "Chopin gilt als einer der bedeutendsten Komponisten der Romantik und prägte das Repertoire für Klavier nachhaltig. His best-known works include the nocturnes, the polonaises and the mazurkas, many of which evoke the spirit of his Polish homeland. Trotz seines kurzen Lebens – er starb 1849 in Paris – hinterließ er ein umfangreiches Werk."
+    },
+    {
+      "id": "beethoven_de_bio",
+      "lang": "de",
+      "text": "Ludwig van Beethoven wurde 1770 in Bonn geboren und zog mit Anfang zwanzig nach Wien, wo er den Großteil seines Lebens verbrachte. Ab etwa 1798 verlor er zunehmend sein Gehör und war in seinen späten Jahren nahezu vollständig taub, komponierte aber weiterhin."
+    },
+    {
+      "id": "beethoven_en_works",
+      "lang": "en",
+      "text": "Beethoven composed nine symphonies, the Ninth being the best known for its choral finale, which sets Friedrich Schiller's poem the Ode to Joy. Among his most popular piano pieces is the work commonly called the Moonlight Sonata. He is regarded as a pivotal figure in the transition between the Classical and Romantic eras."
+    },
+    {
+      "id": "everest_en",
+      "lang": "en",
+      "text": "Mount Everest is Earth's highest mountain above sea level, with a summit at roughly 8,849 metres. It lies in the Mahalangur Himal sub-range of the Himalayas, on the border between Nepal and the Tibet Autonomous Region of China."
+    },
+    {
+      "id": "zugspitze_de",
+      "lang": "de",
+      "text": "Die Zugspitze ist mit 2.962 Metern der höchste Berg Deutschlands. Sie liegt im Wettersteingebirge in den Bayerischen Alpen an der Grenze zu Österreich und ist ein beliebtes Ziel für Bergsteiger und Wintersportler."
+    },
+    {
+      "id": "k2_en_mixed",
+      "lang": "en",
+      "text": "K2 is the second-highest mountain on Earth at 8,611 metres, located in the Karakoram range on the border between Pakistan and China. Wegen ihrer extremen Steilheit und des unbeständigen Wetters gilt sie unter Bergsteigern als deutlich gefährlicher zu besteigen als der Mount Everest."
+    },
+    {
+      "id": "rhein_de",
+      "lang": "de",
+      "text": "Der Rhein ist mit rund 1.230 Kilometern einer der längsten Flüsse Europas. Er entspringt in den Schweizer Alpen, durchfließt unter anderem Deutschland und mündet in den Niederlanden in die Nordsee."
+    },
+    {
+      "id": "danube_en",
+      "lang": "en",
+      "text": "The Danube is the second-longest river in Europe, after the Volga. Flowing for roughly 2,850 kilometres, it passes through or borders ten countries before emptying into the Black Sea, and it has long served as a major trade route across central and eastern Europe."
+    },
+    {
+      "id": "photo_en",
+      "lang": "en",
+      "text": "Photosynthesis is the process by which green plants, algae and some bacteria convert light energy into chemical energy. Using carbon dioxide and water, they produce glucose and release oxygen as a by-product, which is essential for most life on Earth."
+    },
+    {
+      "id": "photo_de",
+      "lang": "de",
+      "text": "Bei der Photosynthese wandeln Pflanzen mithilfe des grünen Farbstoffs Chlorophyll Lichtenergie in chemische Energie um. Aus Kohlendioxid und Wasser entsteht dabei Traubenzucker, während Sauerstoff freigesetzt wird."
+    },
+    {
+      "id": "python_en",
+      "lang": "en",
+      "text": "Python is a high-level, general-purpose programming language created by Guido van Rossum and first released in 1991. It emphasises code readability through significant indentation and is widely used in data science, web development and automation."
+    },
+    {
+      "id": "java_de",
+      "lang": "de",
+      "text": "Java ist eine objektorientierte Programmiersprache, die 1995 von Sun Microsystems veröffentlicht wurde. Java-Programme werden in einen Bytecode übersetzt und laufen plattformunabhängig auf der Java Virtual Machine."
+    },
+    {
+      "id": "berlin_de",
+      "lang": "de",
+      "text": "Berlin ist die Hauptstadt der Bundesrepublik Deutschland und mit rund 3,7 Millionen Einwohnern die bevölkerungsreichste Stadt des Landes. Von 1961 bis 1989 teilte die Berliner Mauer die Stadt in einen Ost- und einen Westteil."
+    },
+    {
+      "id": "london_en",
+      "lang": "en",
+      "text": "London is the capital and largest city of the United Kingdom, situated on the River Thames in the south-east of England. With a population of around nine million, it is one of the world's leading financial and cultural centres."
+    },
+    {
+      "id": "jupiter_en",
+      "lang": "en",
+      "text": "Jupiter is the largest planet in the Solar System, a gas giant with a mass more than two and a half times that of all the other planets combined. Its most famous feature is the Great Red Spot, a giant storm that has persisted for centuries."
+    },
+    {
+      "id": "mars_de",
+      "lang": "de",
+      "text": "Der Mars ist der vierte Planet unseres Sonnensystems und wird wegen seiner rötlichen Färbung auch der „Rote Planet“ genannt. Die Farbe entsteht durch Eisenoxid auf seiner Oberfläche."
+    },
+    {
+      "id": "einstein_mixed",
+      "lang": "de",
+      "text": "Albert Einstein wurde 1879 in Ulm geboren und entwickelte die Relativitätstheorie, die das Verständnis von Raum und Zeit grundlegend veränderte. In 1933, after the Nazis came to power, he emigrated to the United States and joined the Institute for Advanced Study in Princeton, where he remained until his death in 1955."
+    },
+    {
+      "id": "windkraft_de",
+      "lang": "de",
+      "text": "Windkraft zählt zu den wichtigsten erneuerbaren Energiequellen in Deutschland. Windkraftanlagen wandeln die Bewegungsenergie des Windes über Rotoren in elektrische Energie um und tragen einen erheblichen Teil zur Stromerzeugung des Landes bei."
+    },
+    {
+      "id": "solar_en",
+      "lang": "en",
+      "text": "Solar power converts sunlight into electricity, either directly using photovoltaic cells or indirectly by concentrating solar energy. As a renewable and increasingly affordable energy source, it plays a growing role in efforts to reduce greenhouse-gas emissions."
+    },
+    {
+      "id": "pacific_en",
+      "lang": "en",
+      "text": "The Pacific Ocean is the largest and deepest of Earth's oceans, covering about one third of the planet's surface. Its deepest point, the Challenger Deep in the Mariana Trench, reaches nearly 11,000 metres below sea level."
+    },
+    {
+      "id": "atlantik_de",
+      "lang": "de",
+      "text": "Der Atlantische Ozean ist nach dem Pazifik der zweitgrößte Ozean der Erde. Er trennt Amerika von Europa und Afrika und ist für den internationalen Schiffs- und Handelsverkehr von großer Bedeutung."
+    },
+    {
+      "id": "heart_en",
+      "lang": "en",
+      "text": "The human heart is a muscular organ that pumps blood through the body via the circulatory system. Beating around 100,000 times a day, it supplies tissues with oxygen and nutrients and helps remove carbon dioxide and other waste products."
+    },
+    {
+      "id": "blut_de",
+      "lang": "de",
+      "text": "Das menschliche Blut transportiert Sauerstoff von der Lunge zu den Organen und Kohlendioxid wieder zurück. Die roten Blutkörperchen enthalten den Farbstoff Hämoglobin, der dem Blut seine rote Farbe verleiht."
+    },
+    {
+      "id": "wwii_de",
+      "lang": "de",
+      "text": "Der Zweite Weltkrieg dauerte von 1939 bis 1945 und war der verlustreichste Konflikt der Menschheitsgeschichte. Er begann mit dem deutschen Überfall auf Polen und endete in Europa mit der bedingungslosen Kapitulation des Deutschen Reiches im Mai 1945."
+    },
+    {
+      "id": "dday_mixed",
+      "lang": "en",
+      "text": "The Normandy landings, code-named Operation Overlord, began on 6 June 1944, when Allied forces stormed the beaches of northern France. Dieser sogenannte D-Day markierte den Beginn der Befreiung Westeuropas von der deutschen Besatzung."
+    },
+    {
+      "id": "worldcup_en",
+      "lang": "en",
+      "text": "The FIFA World Cup is an international football tournament held every four years, contested by the senior men's national teams of the member associations of FIFA. It is the most widely viewed sporting event in the world."
+    },
+    {
+      "id": "bundesliga_de",
+      "lang": "de",
+      "text": "Die Bundesliga ist die höchste Spielklasse im deutschen Fußball. Sie wurde 1963 gegründet, umfasst 18 Vereine und gilt als eine der bekanntesten Fußballligen der Welt."
+    },
+    {
+      "id": "davinci_en",
+      "lang": "en",
+      "text": "Leonardo da Vinci was an Italian polymath of the Renaissance, active as a painter, engineer and scientist. He painted the Mona Lisa, one of the most famous portraits in the world, which now hangs in the Louvre in Paris."
+    },
+    {
+      "id": "vangogh_de",
+      "lang": "de",
+      "text": "Vincent van Gogh war ein niederländischer Maler des Post-Impressionismus. Zu seinen bekanntesten Werken zählt „Sternennacht“. Zu Lebzeiten verkaufte er nur wenige Bilder und erlangte erst nach seinem Tod Weltruhm."
+    },
+    {
+      "id": "whale_en",
+      "lang": "en",
+      "text": "The blue whale is the largest animal known to have ever existed, reaching lengths of up to 30 metres and weighing as much as 200 tonnes. Despite its enormous size, it feeds almost exclusively on tiny shrimp-like creatures called krill."
+    },
+    {
+      "id": "elefant_de",
+      "lang": "de",
+      "text": "Der Afrikanische Elefant ist das größte landlebende Tier der Erde. Elefanten leben in Familienverbänden, verständigen sich über tieffrequente Laute und gelten als ausgesprochen intelligente Tiere."
+    },
+    {
+      "id": "gutenberg_mixed",
+      "lang": "de",
+      "text": "Johannes Gutenberg gilt als Erfinder des modernen Buchdrucks mit beweglichen Metalllettern um das Jahr 1450. His invention made books far cheaper to produce and is widely credited with accelerating the spread of knowledge across Europe."
+    },
+    {
+      "id": "telephone_en",
+      "lang": "en",
+      "text": "The telephone is a device that transmits speech over a distance using electrical signals. Alexander Graham Bell was granted the first US patent for the telephone in 1876, a milestone in the history of communication."
+    },
+    {
+      "id": "france_en",
+      "lang": "en",
+      "text": "France is a country in Western Europe whose capital is Paris. It is one of the world's most visited countries and is known for its cuisine, art and historical landmarks such as the Eiffel Tower and the Palace of Versailles."
+    },
+    {
+      "id": "japan_de",
+      "lang": "de",
+      "text": "Japan ist ein Inselstaat in Ostasien und besteht aus über 6.800 Inseln. Die Hauptstadt ist Tokio, das zu einer der bevölkerungsreichsten Metropolregionen der Welt gehört."
+    },
+    {
+      "id": "water_en",
+      "lang": "en",
+      "text": "Water is a chemical compound with the formula H2O, consisting of two hydrogen atoms bonded to a single oxygen atom. It is essential for all known forms of life and covers about 71 percent of Earth's surface."
+    },
+    {
+      "id": "gold_de",
+      "lang": "de",
+      "text": "Gold ist ein chemisches Element mit dem Symbol Au und der Ordnungszahl 79. Es ist ein weiches, glänzendes Edelmetall, das wegen seiner Beständigkeit seit Jahrtausenden für Schmuck und als Wertanlage verwendet wird."
+    },
+    {
+      "id": "germanlang_en",
+      "lang": "en",
+      "text": "German is a West Germanic language spoken mainly in Germany, Austria and Switzerland. With around 100 million native speakers, it is the most widely spoken native language in the European Union."
+    },
+    {
+      "id": "englisch_de",
+      "lang": "de",
+      "text": "Englisch ist eine westgermanische Sprache, die ursprünglich in England entstand. Heute ist sie die meistgesprochene Sprache der Welt und dient international als wichtigste Verkehrssprache in Wissenschaft, Wirtschaft und Diplomatie."
+    },
+    {
+      "id": "web_en",
+      "lang": "en",
+      "text": "The World Wide Web was invented by Tim Berners-Lee in 1989 while he was working at CERN. It is a system of interlinked documents and resources, accessed over the Internet using web browsers and hyperlinks."
+    },
+    {
+      "id": "internet_de",
+      "lang": "de",
+      "text": "Das Internet ist ein weltweiter Verbund von Computernetzwerken, der den Austausch von Daten ermöglicht. Es bildet die technische Grundlage für Dienste wie E-Mail, das World Wide Web und Online-Videostreaming."
+    },
+    {
+      "id": "curie_en",
+      "lang": "en",
+      "text": "Marie Curie was a physicist and chemist who carried out pioneering research on radioactivity. She was the first woman to win a Nobel Prize and remains the only person to receive Nobel Prizes in two different sciences, physics and chemistry."
+    },
+    {
+      "id": "darwin_de",
+      "lang": "de",
+      "text": "Charles Darwin war ein britischer Naturforscher, der die Evolutionstheorie begründete. In seinem Werk „Über die Entstehung der Arten“ beschrieb er, wie sich Lebewesen durch natürliche Selektion über lange Zeiträume verändern."
+    },
+    {
+      "id": "sahara_en",
+      "lang": "en",
+      "text": "The Sahara is the largest hot desert in the world, covering much of North Africa with an area comparable to that of China or the United States. Daytime temperatures there can exceed 50 degrees Celsius."
+    },
+    {
+      "id": "amazonas_de",
+      "lang": "de",
+      "text": "Der Amazonas ist der wasserreichste Fluss der Erde und fließt durch den größten tropischen Regenwald der Welt. Dieser Regenwald beherbergt eine außergewöhnliche Artenvielfalt und wird oft als „grüne Lunge“ der Erde bezeichnet."
+    },
+    {
+      "id": "moon_en",
+      "lang": "en",
+      "text": "The Moon is Earth's only natural satellite, orbiting the planet at an average distance of about 384,000 kilometres. Its gravitational pull is the main cause of the ocean tides, and it was first visited by humans during the Apollo 11 mission in 1969."
+    },
+    {
+      "id": "sonne_de",
+      "lang": "de",
+      "text": "Die Sonne ist der Stern im Zentrum unseres Sonnensystems und liefert durch Kernfusion die Energie, die das Leben auf der Erde ermöglicht. Sie besteht überwiegend aus Wasserstoff und Helium."
+    },
+    {
+      "id": "eiffel_en",
+      "lang": "en",
+      "text": "The Eiffel Tower is a wrought-iron lattice tower in Paris, completed in 1889 for the World's Fair. Standing about 330 metres tall, it was the tallest man-made structure in the world for more than 40 years and is one of the most visited monuments on Earth."
+    }
   ],
   "queries": [
-    { "id": "q1", "lang": "en", "text": "Who allowed Anthropic to make Mythos available again?", "relevant": ["p1"] },
-    { "id": "q2", "lang": "de", "text": "Name a country in Europe", "relevant": ["p2", "p3"] },
-    { "id": "q3", "lang": "en", "text": "Was ist der aktuelle Hitzerekord in Deutschland", "relevant": ["p3"] },
-    { "id": "q4", "lang": "de", "text": "Wie hat Chopin zeitweise seinen Lebensunterhalt verdient", "relevant": ["p4"] },
-    { "id": "q5", "lang": "en", "text": "What are atomic pieces used for?", "relevant": ["p5"] },
-    { "id": "q6", "lang": "de", "text": "What was Chopins preferred Instrument?", "relevant": ["p6", "p5"] }
+    { "id": "q1", "lang": "de", "text": "Wo wurde Chopin geboren?", "relevant": ["chopin_de_bio"] },
+    {
+      "id": "q2",
+      "lang": "en",
+      "text": "What instrument did Chopin write his music for?",
+      "relevant": ["chopin_en_style", "chopin_mixed"]
+    },
+    {
+      "id": "q3",
+      "lang": "de",
+      "text": "In welcher Stadt wurde Beethoven geboren?",
+      "relevant": ["beethoven_de_bio"]
+    },
+    {
+      "id": "q4",
+      "lang": "en",
+      "text": "Who set Schiller's Ode to Joy in his Ninth Symphony?",
+      "relevant": ["beethoven_en_works"]
+    },
+    {
+      "id": "q5",
+      "lang": "de",
+      "text": "Welche berühmten Personen wurden in Deutschland geboren?",
+      "relevant": ["beethoven_de_bio", "einstein_mixed"]
+    },
+    {
+      "id": "q6",
+      "lang": "en",
+      "text": "What is the highest mountain in the world?",
+      "relevant": ["everest_en"]
+    },
+    {
+      "id": "q7",
+      "lang": "de",
+      "text": "Was ist der höchste Berg Deutschlands?",
+      "relevant": ["zugspitze_de"]
+    },
+    {
+      "id": "q8",
+      "lang": "de",
+      "text": "Nenne einen Berg, der höher als 8000 Meter ist.",
+      "relevant": ["everest_en", "k2_en_mixed"]
+    },
+    {
+      "id": "q9",
+      "lang": "en",
+      "text": "Which mountain is considered more dangerous to climb than Everest?",
+      "relevant": ["k2_en_mixed"]
+    },
+    {
+      "id": "q10",
+      "lang": "de",
+      "text": "Nenne einen großen Fluss in Europa.",
+      "relevant": ["rhein_de", "danube_en"]
+    },
+    {
+      "id": "q11",
+      "lang": "en",
+      "text": "Which river empties into the Black Sea?",
+      "relevant": ["danube_en"]
+    },
+    {
+      "id": "q12",
+      "lang": "de",
+      "text": "Wie produzieren Pflanzen Sauerstoff?",
+      "relevant": ["photo_en", "photo_de"]
+    },
+    {
+      "id": "q13",
+      "lang": "de",
+      "text": "Wer hat die Programmiersprache Python entwickelt?",
+      "relevant": ["python_en"]
+    },
+    {
+      "id": "q14",
+      "lang": "de",
+      "text": "Nenne eine Programmiersprache.",
+      "relevant": ["python_en", "java_de"]
+    },
+    {
+      "id": "q15",
+      "lang": "de",
+      "text": "Was ist die Hauptstadt von Deutschland?",
+      "relevant": ["berlin_de"]
+    },
+    {
+      "id": "q16",
+      "lang": "de",
+      "text": "Nenne eine europäische Hauptstadt.",
+      "relevant": ["berlin_de", "london_en"]
+    },
+    {
+      "id": "q17",
+      "lang": "de",
+      "text": "Welcher Planet ist der größte im Sonnensystem?",
+      "relevant": ["jupiter_en"]
+    },
+    {
+      "id": "q18",
+      "lang": "de",
+      "text": "Nenne einen Planeten in unserem Sonnensystem.",
+      "relevant": ["jupiter_en", "mars_de"]
+    },
+    {
+      "id": "q19",
+      "lang": "de",
+      "text": "Wohin emigrierte Einstein im Jahr 1933?",
+      "relevant": ["einstein_mixed"]
+    },
+    {
+      "id": "q20",
+      "lang": "de",
+      "text": "Nenne eine erneuerbare Energiequelle.",
+      "relevant": ["windkraft_de", "solar_en"]
+    },
+    {
+      "id": "q21",
+      "lang": "en",
+      "text": "How do photovoltaic cells generate electricity?",
+      "relevant": ["solar_en"]
+    },
+    {
+      "id": "q22",
+      "lang": "de",
+      "text": "Nenne einen Ozean.",
+      "relevant": ["pacific_en", "atlantik_de"]
+    },
+    {
+      "id": "q23",
+      "lang": "de",
+      "text": "Wie wird Sauerstoff im Körper transportiert?",
+      "relevant": ["heart_en", "blut_de"]
+    },
+    {
+      "id": "q24",
+      "lang": "de",
+      "text": "Wann begann der Zweite Weltkrieg?",
+      "relevant": ["wwii_de"]
+    },
+    {
+      "id": "q25",
+      "lang": "en",
+      "text": "When did the Normandy landings take place?",
+      "relevant": ["dday_mixed"]
+    },
+    {
+      "id": "q26",
+      "lang": "de",
+      "text": "Nenne ein wichtiges Ereignis des Zweiten Weltkriegs.",
+      "relevant": ["wwii_de", "dday_mixed"]
+    },
+    {
+      "id": "q27",
+      "lang": "de",
+      "text": "Nenne einen Fußballwettbewerb.",
+      "relevant": ["worldcup_en", "bundesliga_de"]
+    },
+    { "id": "q28", "lang": "de", "text": "Wer malte die Mona Lisa?", "relevant": ["davinci_en"] },
+    {
+      "id": "q29",
+      "lang": "en",
+      "text": "Name a famous painter.",
+      "relevant": ["davinci_en", "vangogh_de"]
+    },
+    {
+      "id": "q30",
+      "lang": "de",
+      "text": "Nenne ein sehr großes Tier.",
+      "relevant": ["whale_en", "elefant_de"]
+    },
+    {
+      "id": "q31",
+      "lang": "de",
+      "text": "Nenne eine bedeutende Erfindung.",
+      "relevant": ["gutenberg_mixed", "telephone_en"]
+    },
+    {
+      "id": "q32",
+      "lang": "de",
+      "text": "Was ist die Hauptstadt von Frankreich?",
+      "relevant": ["france_en"]
+    },
+    { "id": "q33", "lang": "de", "text": "Nenne ein Land.", "relevant": ["france_en", "japan_de"] },
+    {
+      "id": "q34",
+      "lang": "de",
+      "text": "Aus welchen Atomen besteht Wasser?",
+      "relevant": ["water_en"]
+    },
+    {
+      "id": "q35",
+      "lang": "en",
+      "text": "What is the chemical symbol for gold?",
+      "relevant": ["gold_de"]
+    },
+    {
+      "id": "q36",
+      "lang": "en",
+      "text": "Which language serves as the main international lingua franca?",
+      "relevant": ["englisch_de"]
+    },
+    {
+      "id": "q37",
+      "lang": "de",
+      "text": "Nenne eine westgermanische Sprache.",
+      "relevant": ["germanlang_en", "englisch_de"]
+    },
+    {
+      "id": "q38",
+      "lang": "de",
+      "text": "Wer hat das World Wide Web erfunden?",
+      "relevant": ["web_en"]
+    },
+    {
+      "id": "q39",
+      "lang": "en",
+      "text": "What global network underpins email and the Web?",
+      "relevant": ["internet_de"]
+    },
+    {
+      "id": "q40",
+      "lang": "de",
+      "text": "Nenne eine bedeutende Forscherin oder einen Forscher.",
+      "relevant": ["curie_en", "darwin_de"]
+    },
+    {
+      "id": "q41",
+      "lang": "de",
+      "text": "Was ist die größte heiße Wüste der Welt?",
+      "relevant": ["sahara_en"]
+    },
+    {
+      "id": "q42",
+      "lang": "en",
+      "text": "Which river carries the most water on Earth?",
+      "relevant": ["amazonas_de"]
+    },
+    {
+      "id": "q43",
+      "lang": "de",
+      "text": "Welcher Himmelskörper verursacht die Gezeiten?",
+      "relevant": ["moon_en"]
+    },
+    {
+      "id": "q44",
+      "lang": "en",
+      "text": "What lies at the centre of the Solar System?",
+      "relevant": ["sonne_de"]
+    },
+    {
+      "id": "q45",
+      "lang": "de",
+      "text": "Nenne ein Wahrzeichen in Paris.",
+      "relevant": ["france_en", "eiffel_en"]
+    }
   ]
 }
-
-
