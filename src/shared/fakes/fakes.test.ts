@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FakeEmbedder } from './fake-embedder.js'
+import { FakeLLMClient } from './fake-llm-client.js'
 import { FakeVectorStore } from './fake-vector-store.js'
 
 describe('FakeEmbedder', () => {
@@ -37,5 +38,23 @@ describe('FakeVectorStore', () => {
     store.upsert([{ id: 'a', kind: 'summary', sourceId: 's2', embedding: [0, 1] }])
     expect(store.count()).toBe(1)
     expect(store.search([0, 1], { k: 1 })[0]).toMatchObject({ kind: 'summary', sourceId: 's2' })
+  })
+})
+
+describe('FakeLLMClient', () => {
+  it('returns preset responses in order, clamped to the last, and records calls', async () => {
+    const llm = new FakeLLMClient(['first', 'second'])
+    expect(await llm.complete('a')).toBe('first')
+    expect(await llm.complete('b', { system: 'sys' })).toBe('second')
+    expect(await llm.complete('c')).toBe('second') // clamped to last
+    expect(llm.calls).toEqual([
+      { prompt: 'a', options: undefined },
+      { prompt: 'b', options: { system: 'sys' } },
+      { prompt: 'c', options: undefined },
+    ])
+  })
+
+  it('accepts a single response string', async () => {
+    expect(await new FakeLLMClient('only').complete('x')).toBe('only')
   })
 })

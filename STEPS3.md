@@ -17,15 +17,16 @@ CLAUDE.md determinism).
 
 ### LLM-driven (behind the `LLMClient` seam, fixture-tested)
 
-- [ ] Zod schemas for the enrichment output (pieces, summary, topics, artifacts,
-      relationships)
-- [ ] Enrichment prompt(s) + recorded `LLMClient` fixture responses
-- [ ] Atomic-piece extraction: Zod-validate, **ground each piece's span**, attach
+- [x] Zod schema for the enrichment output (`enrichment-schema.ts`)
+- [x] Enrichment prompt + `FakeLLMClient` (fixture responses; no real CLI)
+- [x] Atomic-piece extraction: Zod-validate, **ground each piece's span**, attach
       topic tags; drop ungrounded
-- [ ] Per-source summary
-- [ ] Topic placement: match existing topics or mint new (`list_topics` context)
-- [ ] Grounded artifacts (todos / decisions / open questions); a decision REQUIRES
+- [x] Per-source summary
+- [x] Grounded artifacts (todos / decisions / open questions); a decision REQUIRES
       a locatable span or is dropped (no synthesis)
+- [ ] Topic placement: match existing topics or mint new (`list_topics` context)
+      — currently the LLM proposes topic labels; matching/minting against the
+      topic tree is the next slice
 - [ ] Grounded relationships (supersedes / answered-by) — auto-assert only when
       extracted from the text
 - [ ] Embed pieces / chunks / summary via the `Embedder` seam (e5-base prefixes)
@@ -33,7 +34,7 @@ CLAUDE.md determinism).
 
 ### Invariants (dedicated tests)
 
-- [ ] A decision without a locatable source span is never persisted
+- [x] A decision without a locatable source span is never persisted
 - [ ] Re-enrichment preserves human-owned artifact state (overlaps Phase 5)
 
 ## Notes
