@@ -29,7 +29,16 @@
   "ingest": {
     "dropHint": "Drop files here to add them",
     "working": "Adding {n} file(s)…",
-    "done": "Added {ok} of {total}"
+    "done": "Added {ok} of {total}",
+    "failed": "Import failed: {error}",
+    "via": "via {method}",
+    "counts": "{p} pieces · {n} topics",
+    "status": {
+      "ingested": "ingested",
+      "empty": "no text extracted",
+      "unsupported": "unsupported type",
+      "error": "failed"
+    }
   },
   "chat": {
     "placeholder": "Ask about your knowledge…",

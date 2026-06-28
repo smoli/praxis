@@ -5,7 +5,7 @@ import { PlainTextExtractor } from './plain-text-extractor.js'
 const fake = (id: string, extensions: string[], out: string): Extractor => ({
   id,
   extensions,
-  extract: async () => out,
+  extract: async () => ({ text: out }),
 })
 
 describe('ExtractorRegistry', () => {
@@ -15,9 +15,12 @@ describe('ExtractorRegistry', () => {
     expect(reg.extractorFor('note.md')).toBeUndefined()
   })
 
-  it('dispatches extract() to the matching extractor', async () => {
+  it('dispatches extract() to the matching extractor, defaulting the method to its id', async () => {
     const reg = new ExtractorRegistry().register(fake('f', ['html'], '# converted'))
-    expect(await reg.extract('p.html', Buffer.from('<h1>x</h1>'))).toBe('# converted')
+    expect(await reg.extract('p.html', Buffer.from('<h1>x</h1>'))).toEqual({
+      text: '# converted',
+      method: 'f',
+    })
   })
 
   it('throws for an unregistered file type', async () => {
@@ -42,7 +45,7 @@ describe('ExtractorRegistry', () => {
 
 describe('PlainTextExtractor', () => {
   it('passes through text and normalizes CRLF to LF', async () => {
-    expect(await new PlainTextExtractor().extract(Buffer.from('# Title\r\nbody\r\n'))).toBe(
+    expect((await new PlainTextExtractor().extract(Buffer.from('# Title\r\nbody\r\n'))).text).toBe(
       '# Title\nbody\n',
     )
   })

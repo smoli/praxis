@@ -29,7 +29,16 @@
   "ingest": {
     "dropHint": "Dateien hier ablegen zum Hinzufügen",
     "working": "Füge {n} Datei(en) hinzu…",
-    "done": "{ok} von {total} hinzugefügt"
+    "done": "{ok} von {total} hinzugefügt",
+    "failed": "Import fehlgeschlagen: {error}",
+    "via": "via {method}",
+    "counts": "{p} Stücke · {n} Themen",
+    "status": {
+      "ingested": "verarbeitet",
+      "empty": "kein Text erkannt",
+      "unsupported": "nicht unterstützt",
+      "error": "fehlgeschlagen"
+    }
   },
   "chat": {
     "placeholder": "Frage zu deinem Wissen…",

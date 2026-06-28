@@ -16,6 +16,17 @@ export interface IngestorDeps {
   newId?: () => string
 }
 
+/** A Source plus extraction telemetry for the ingestion log. */
+export interface IngestedFile {
+  source: Source
+  /** Extraction method used (e.g. 'pdf', 'pdf+ocr', 'docx'). */
+  method: string
+  /** Non-fatal extraction notes (e.g. OCR fallback). */
+  warnings: string[]
+  /** The extracted text was blank (e.g. a scan with OCR disabled). */
+  empty: boolean
+}
+
 /**
  * Brings a Source into the Workspace as Markdown files — deterministically, with
  * no LLM (enrichment is Phase 3). Import reads + extracts a file (id derived from
@@ -36,17 +47,21 @@ export class Ingestor {
   }
 
   /** Import: read a file, deterministically extract it to Markdown, persist it. */
-  async ingestFile(filePath: string): Promise<Source> {
+  async ingestFile(filePath: string): Promise<IngestedFile> {
     const content = await readFile(filePath)
-    const markdown = ensureTrailingNewline(
-      await this.#registry.extract(basename(filePath), content),
-    )
+    const extraction = await this.#registry.extract(basename(filePath), content)
+    const markdown = ensureTrailingNewline(extraction.text)
+    const meta = {
+      method: extraction.method ?? 'unknown',
+      warnings: extraction.warnings ?? [],
+      empty: extraction.text.trim().length === 0,
+    }
     const id = sourceIdForPath(filePath)
     const contentHash = hashContent(markdown)
 
     const existing = this.#store.get(id)
     // Content-hash gate: unchanged re-ingestion is a no-op.
-    if (existing && existing.contentHash === contentHash) return existing
+    if (existing && existing.contentHash === contentHash) return { source: existing, ...meta }
 
     this.#store.saveOriginal(id, basename(filePath), content)
     const now = this.#now()
@@ -62,7 +77,7 @@ export class Ingestor {
           updatedAt: now,
         }
     this.#store.save(source)
-    return source
+    return { source, ...meta }
   }
 
   /** Native: persist Markdown authored in the app (no extraction). */

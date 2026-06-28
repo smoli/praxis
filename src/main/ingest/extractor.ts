@@ -2,13 +2,23 @@
 // (spec §12). An Extractor handles one or more file types; the registry selects
 // one by file extension. See specs/ubiquitous-language.md ("Extractor").
 
+/** What an Extractor produces: the text plus telemetry for the ingestion log. */
+export interface ExtractionResult {
+  /** The extracted Markdown / plain text. */
+  text: string
+  /** Method actually used; overrides the extractor's id (e.g. 'pdf' → 'pdf+ocr'). */
+  method?: string
+  /** Non-fatal notes surfaced to the ingestion log (e.g. an OCR fallback). */
+  warnings?: string[]
+}
+
 export interface Extractor {
   /** Stable identifier, e.g. 'plain-text'. */
   readonly id: string
   /** Lower-case file extensions this extractor handles (no dot), e.g. ['md']. */
   readonly extensions: readonly string[]
   /** Convert raw file content to Markdown. */
-  extract(content: Buffer, filename: string): Promise<string>
+  extract(content: Buffer, filename: string): Promise<ExtractionResult>
 }
 
 export class ExtractorRegistry {
@@ -29,12 +39,13 @@ export class ExtractorRegistry {
   }
 
   /** Extract to Markdown; throws if no extractor handles the file type. */
-  async extract(filename: string, content: Buffer): Promise<string> {
+  async extract(filename: string, content: Buffer): Promise<ExtractionResult> {
     const extractor = this.extractorFor(filename)
     if (!extractor) {
       throw new Error(`No extractor registered for "${filename}"`)
     }
-    return extractor.extract(content, filename)
+    const result = await extractor.extract(content, filename)
+    return { ...result, method: result.method ?? extractor.id }
   }
 }
 

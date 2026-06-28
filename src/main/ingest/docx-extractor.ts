@@ -1,5 +1,5 @@
 import mammoth from 'mammoth'
-import type { Extractor } from './extractor.js'
+import type { ExtractionResult, Extractor } from './extractor.js'
 import { htmlToMarkdown } from './html-to-markdown.js'
 
 /**
@@ -10,8 +10,8 @@ export class DocxExtractor implements Extractor {
   readonly id = 'docx'
   readonly extensions = ['docx'] as const
 
-  async extract(content: Buffer): Promise<string> {
+  async extract(content: Buffer): Promise<ExtractionResult> {
     const { value: html } = await mammoth.convertToHtml({ buffer: content })
-    return htmlToMarkdown(html)
+    return { text: htmlToMarkdown(html) }
   }
 }

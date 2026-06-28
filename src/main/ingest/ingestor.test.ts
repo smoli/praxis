@@ -31,7 +31,7 @@ describe('Ingestor', () => {
   it('imports a markdown file deterministically (no LLM)', async () => {
     const { ing } = ingestor()
     const path = write('a.md', '# Title\r\nbody\r\n')
-    const src = await ing.ingestFile(path)
+    const { source: src, method, empty } = await ing.ingestFile(path)
     expect(src).toMatchObject({
       id: sourceIdForPath(path),
       kind: 'import',
@@ -40,11 +40,19 @@ describe('Ingestor', () => {
       createdAt: 1000,
     })
     expect(src.contentHash).toHaveLength(64)
+    expect(method).toBe('plain-text')
+    expect(empty).toBe(false)
+  })
+
+  it('reports an empty extraction (e.g. a scan) rather than ingesting blank text', async () => {
+    const { ing } = ingestor()
+    const { empty } = await ing.ingestFile(write('blank.txt', '   \n'))
+    expect(empty).toBe(true)
   })
 
   it('persists the source as readable files that round-trip', async () => {
     const { ing, store } = ingestor()
-    const src = await ing.ingestFile(write('a.md', '# A'))
+    const { source: src } = await ing.ingestFile(write('a.md', '# A'))
     expect(store.get(src.id)).toEqual(src)
     expect(src.markdown).toBe('# A\n') // trailing-newline invariant
     expect(store.count()).toBe(1)
@@ -62,9 +70,9 @@ describe('Ingestor', () => {
   it('updates in place when the file content changes', async () => {
     const { ing, store } = ingestor()
     const path = write('a.md', '# v1')
-    const first = await ing.ingestFile(path)
+    const { source: first } = await ing.ingestFile(path)
     writeFileSync(path, '# v2')
-    const second = await ing.ingestFile(path)
+    const { source: second } = await ing.ingestFile(path)
     expect(second.id).toBe(first.id)
     expect(second.markdown).toBe('# v2\n')
     expect(second.contentHash).not.toBe(first.contentHash)

@@ -27,7 +27,19 @@ describe('IngestionWorkflow (extract -> enrich -> index)', () => {
   })
   afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
-  function setup() {
+  const goodResponse = JSON.stringify({
+    summary: 'A local-first note.',
+    topics: ['arch'],
+    pieces: [
+      {
+        text: 'The system is local-first.',
+        quote: 'The system is local-first.',
+        topics: ['arch'],
+      },
+    ],
+  })
+
+  function setup(opts: { response?: string; log?: (r: unknown) => void } = {}) {
     const workspace = join(dir, 'workspace')
     const sources = new FileSourceStore(workspace)
     const registry = new ExtractorRegistry().register(new PlainTextExtractor())
@@ -37,19 +49,8 @@ describe('IngestionWorkflow (extract -> enrich -> index)', () => {
     const db = openDatabase()
     const vectors = new SqliteVectorStore(db, 8)
     const pieces = new PieceIndex(db)
-    const response = JSON.stringify({
-      summary: 'A local-first note.',
-      topics: ['arch'],
-      pieces: [
-        {
-          text: 'The system is local-first.',
-          quote: 'The system is local-first.',
-          topics: ['arch'],
-        },
-      ],
-    })
     const pipeline = new EnrichmentPipeline(
-      new Enricher(new FakeLLMClient(response)),
+      new Enricher(new FakeLLMClient(opts.response ?? goodResponse)),
       {
         sources,
         topics: new TopicStore(workspace),
@@ -59,7 +60,7 @@ describe('IngestionWorkflow (extract -> enrich -> index)', () => {
     )
     return {
       sources,
-      workflow: new IngestionWorkflow(service, pipeline),
+      workflow: new IngestionWorkflow(service, pipeline, opts.log ?? (() => {})),
       retriever: new Retriever(embedder, vectors, pieces),
     }
   }
@@ -71,6 +72,7 @@ describe('IngestionWorkflow (extract -> enrich -> index)', () => {
 
     const [result] = await workflow.ingestPaths([path])
     expect(result!.status).toBe('ingested')
+    expect(result).toMatchObject({ method: 'plain-text', pieceCount: 1, topicCount: 1 })
 
     // Enrichment persisted to the Workspace…
     expect(sources.getEnrichment(result!.sourceId!)!.summary).toBe('A local-first note.')
@@ -79,6 +81,39 @@ describe('IngestionWorkflow (extract -> enrich -> index)', () => {
     // …and the piece is searchable via the Index.
     const hits = await retriever.searchPieces('The system is local-first.', { k: 1 })
     expect(hits[0]).toMatchObject({ text: 'The system is local-first.', topics: ['arch'] })
+  })
+
+  it('skips enrichment for an empty extraction (reports it, does not crash)', async () => {
+    const { sources, workflow } = setup()
+    const path = join(dir, 'blank.txt')
+    writeFileSync(path, '   \n')
+    const [result] = await workflow.ingestPaths([path])
+    expect(result!.status).toBe('empty')
+    expect(result!.pieceCount).toBeUndefined()
+    expect(sources.getPieces(result!.sourceId!)).toEqual([])
+  })
+
+  it('isolates an enrichment failure as an error result (no throw, no hang)', async () => {
+    // An empty summary fails the Zod schema — exactly the scanned-PDF crash.
+    const { workflow } = setup({
+      response: JSON.stringify({ summary: '', topics: [], pieces: [] }),
+    })
+    const path = join(dir, 'note.md')
+    writeFileSync(path, 'Some real text.\n')
+
+    const [result] = await workflow.ingestPaths([path])
+    expect(result!.status).toBe('error')
+    expect(result!.error).toBeTruthy()
+  })
+
+  it('logs a report per file', async () => {
+    const reports: { status: string }[] = []
+    const { workflow } = setup({ log: (r) => reports.push(r as { status: string }) })
+    const path = join(dir, 'note.md')
+    writeFileSync(path, 'The system is local-first.\n')
+    await workflow.ingestPaths([path])
+    expect(reports).toHaveLength(1)
+    expect(reports[0]!.status).toBe('ingested')
   })
 
   it('enriches authored Markdown too', async () => {

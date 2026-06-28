@@ -29,13 +29,20 @@ describe('IngestionService', () => {
     return path
   }
 
-  it('ingests supported files and reports source ids', async () => {
+  it('ingests supported files and reports source ids and method', async () => {
     const { svc, store } = service()
     const aPath = write('a.md', '# A')
     const results = await svc.ingestPaths([aPath, write('b.txt', 'B')])
     expect(results.map((r) => r.status)).toEqual(['ingested', 'ingested'])
     expect(results[0]!.sourceId).toBe(sourceIdForPath(aPath))
+    expect(results[0]!.method).toBe('plain-text')
     expect(store.count()).toBe(2)
+  })
+
+  it('marks a blank extraction as empty (so it is never enriched)', async () => {
+    const { svc } = service()
+    const results = await svc.ingestPaths([write('blank.txt', '   \n')])
+    expect(results[0]).toMatchObject({ status: 'empty', method: 'plain-text' })
   })
 
   it('marks unsupported file types without ingesting them', async () => {

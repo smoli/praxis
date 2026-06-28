@@ -24,8 +24,17 @@ export interface SearchOptions {
 
 export interface IngestResult {
   path: string
-  status: 'ingested' | 'unsupported' | 'error'
+  status: 'ingested' | 'empty' | 'unsupported' | 'error'
   sourceId?: string
+  /** Extraction method used (e.g. 'pdf', 'pdf+ocr', 'docx'). */
+  method?: string
+  /** Atomic pieces produced by enrichment. */
+  pieceCount?: number
+  /** Topics on the source after enrichment. */
+  topicCount?: number
+  /** Non-fatal notes (e.g. an OCR fallback, or a scan with no text). */
+  warnings?: string[]
+  /** Fatal error message (status 'error'). */
   error?: string
 }
 

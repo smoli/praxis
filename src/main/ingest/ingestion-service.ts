@@ -3,12 +3,21 @@ import type { Source } from '../db/source-store.js'
 import type { ExtractorRegistry } from './extractor.js'
 import type { Ingestor } from './ingestor.js'
 
-export type IngestStatus = 'ingested' | 'unsupported' | 'error'
+export type IngestStatus = 'ingested' | 'empty' | 'unsupported' | 'error'
 
 export interface IngestResult {
   path: string
   status: IngestStatus
   sourceId?: string
+  /** Extraction method used (e.g. 'pdf', 'pdf+ocr', 'docx'). */
+  method?: string
+  /** Atomic pieces produced by enrichment (set once enriched). */
+  pieceCount?: number
+  /** Topics on the source after enrichment (set once enriched). */
+  topicCount?: number
+  /** Non-fatal notes (e.g. an OCR fallback, or a scan with no text). */
+  warnings?: string[]
+  /** Fatal error message (status 'error'). */
   error?: string
 }
 
@@ -35,8 +44,16 @@ export class IngestionService {
         continue
       }
       try {
-        const source = await this.#ingestor.ingestFile(path)
-        results.push({ path, status: 'ingested', sourceId: source.id })
+        const { source, method, warnings, empty } = await this.#ingestor.ingestFile(path)
+        // An empty extraction (e.g. a scan with OCR off) is not enrichable — skip
+        // it gracefully rather than feeding the LLM a blank document.
+        results.push({
+          path,
+          status: empty ? 'empty' : 'ingested',
+          sourceId: source.id,
+          method,
+          ...(warnings.length > 0 ? { warnings } : {}),
+        })
       } catch (err) {
         results.push({ path, status: 'error', error: (err as Error).message })
       }

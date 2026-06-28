@@ -20,7 +20,7 @@ async function makeDocx(): Promise<Buffer> {
 
 describe('DocxExtractor', () => {
   it('extracts headings and text from a .docx as Markdown (no LLM)', async () => {
-    const md = await new DocxExtractor().extract(await makeDocx())
+    const { text: md } = await new DocxExtractor().extract(await makeDocx())
     expect(md).toContain('Meeting Notes')
     expect(md).toContain('We decided to use Postgres.')
   })
