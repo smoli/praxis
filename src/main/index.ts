@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { join } from 'node:path'
+import process from 'node:process'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { openDatabase } from './db/open-database.js'
 import { PieceIndex } from './db/piece-index.js'
 import { SqliteVectorStore } from './db/sqlite-vector-store.js'
@@ -22,8 +23,11 @@ import { ClaudeCliClient } from './llm/claude-cli-client.js'
 import { Expander } from './retrieval/expander.js'
 import { Retriever } from './retrieval/retriever.js'
 import { FileSourceStore } from './workspace/file-source-store.js'
+import { RecentWorkspaces } from './workspace/recent-workspaces.js'
 import { RelationshipStore } from './workspace/relationship-store.js'
 import { TopicStore } from './workspace/topic-store.js'
+import { WorkspaceManager, type WorkspaceContext } from './workspace/workspace-manager.js'
+import { registerWorkspaceHandlers, type DirectoryPicker } from './workspace/workspace-ipc.js'
 
 const EMBEDDING_DIMENSION = 768
 
@@ -49,21 +53,8 @@ function createWindow(): void {
   }
 }
 
-/**
- * Wire the whole backend over a Workspace (git-trackable source of truth) and its
- * rebuildable `.praxis/index.sqlite` Index: retrieval handlers for the renderer,
- * ingestion+enrichment (real `claude` CLI), and a watched-folder inbox.
- *
- * better-sqlite3 must be rebuilt for Electron's ABI first:
- *   npx electron-rebuild -f -w better-sqlite3
- */
-function startBackend(): void {
-  const workspaceDir = process.env['WORKSPACE_DIR'] ?? join(app.getPath('userData'), 'workspace')
-  const indexDbPath = join(workspaceDir, '.praxis', 'index.sqlite')
-  const inbox = join(workspaceDir, 'inbox')
-  mkdirSync(dirname(indexDbPath), { recursive: true })
-  mkdirSync(inbox, { recursive: true })
-
+/** Build the full backend for one workspace (DB + stores + ingestion + chat). */
+function buildWorkspaceContext(workspaceDir: string, indexDbPath: string): WorkspaceContext {
   const db = openDatabase(indexDbPath)
   const embedder = new TransformersEmbedder({ dimension: EMBEDDING_DIMENSION })
   const vectors = new SqliteVectorStore(db, EMBEDDING_DIMENSION)
@@ -72,14 +63,6 @@ function startBackend(): void {
   const topics = new TopicStore(workspaceDir)
   const relationships = new RelationshipStore(workspaceDir)
 
-  const ipc: IpcLike = { handle: (channel, listener) => ipcMain.handle(channel, listener) }
-  registerRetrievalHandlers(ipc, {
-    retriever: new Retriever(embedder, vectors, pieces),
-    expander: new Expander(pieces, sources),
-    topics,
-  })
-
-  // Ingestion → enrichment → index, driven by IPC and the watched inbox folder.
   const registry = createDefaultExtractorRegistry()
   const service = new IngestionService(new Ingestor(sources, registry), registry)
   const pipeline = new EnrichmentPipeline(
@@ -88,15 +71,55 @@ function startBackend(): void {
     new WorkspaceIndexer(embedder, vectors, pieces),
   )
   const workflow = new IngestionWorkflow(service, pipeline)
-  registerIngestionHandlers(ipc, workflow)
 
-  new WatchedFolderTrigger(new ChokidarWatcher(inbox), (paths) => {
+  const inbox = join(workspaceDir, 'inbox')
+  mkdirSync(inbox, { recursive: true })
+  const trigger = new WatchedFolderTrigger(new ChokidarWatcher(inbox), (paths) => {
     void workflow.ingestPaths(paths)
-  }).start()
+  })
+  trigger.start()
 
-  // Chat runs `claude` in the Workspace, so a workspace `.mcp.json` (registering
-  // the praxis MCP server) gives the agent corpus access.
-  registerChatHandlers(ipc, new ClaudeChatAgent({ cwd: workspaceDir }))
+  return {
+    retrieval: {
+      retriever: new Retriever(embedder, vectors, pieces),
+      expander: new Expander(pieces, sources),
+      topics,
+    },
+    ingestion: workflow,
+    chat: new ClaudeChatAgent({ cwd: workspaceDir }),
+    dispose: () => {
+      void trigger.stop()
+      db.close()
+    },
+  }
+}
+
+function startBackend(): void {
+  const manager = new WorkspaceManager({
+    recents: new RecentWorkspaces(join(app.getPath('userData'), 'recent-workspaces.json')),
+    buildContext: buildWorkspaceContext,
+    // The workspace's .mcp.json launches the MCP server via tsx (dev-friendly).
+    mcpServer: { command: 'npx', args: ['tsx', join(app.getAppPath(), 'src', 'mcp', 'server.ts')] },
+  })
+
+  const ipc: IpcLike = { handle: (channel, listener) => ipcMain.handle(channel, listener) }
+  const picker: DirectoryPicker = {
+    async pickDirectory() {
+      const result = await dialog.showOpenDialog({
+        properties: ['openDirectory', 'createDirectory'],
+      })
+      return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]!
+    },
+  }
+
+  registerWorkspaceHandlers(ipc, manager, picker)
+  registerRetrievalHandlers(ipc, () => manager.active().retrieval)
+  registerIngestionHandlers(ipc, () => manager.active().ingestion)
+  registerChatHandlers(ipc, () => manager.active().chat)
+
+  // Optional: auto-open a workspace from the env (skips the start page).
+  const envWorkspace = process.env['WORKSPACE_DIR']
+  if (envWorkspace) manager.open(envWorkspace)
 }
 
 void app.whenReady().then(() => {

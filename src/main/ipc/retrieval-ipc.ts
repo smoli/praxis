@@ -17,12 +17,16 @@ export const RETRIEVAL_CHANNELS = {
   listTopics: 'retrieval:list_topics',
 } as const
 
-/** Bridge the renderer's `window.api` (PraxisApi) to the retrieval library. */
-export function registerRetrievalHandlers(ipc: IpcLike, ctx: RetrievalContext): void {
+/**
+ * Bridge the renderer's `window.api` (PraxisApi) to the retrieval library.
+ * `getContext` resolves the *active* workspace's context per call (it throws if no
+ * workspace is open — the start page gates the shell, so that won't normally fire).
+ */
+export function registerRetrievalHandlers(ipc: IpcLike, getContext: () => RetrievalContext): void {
   ipc.handle(RETRIEVAL_CHANNELS.search, async (_event, ...args): Promise<SearchHit[]> => {
     const query = args[0] as string
     const options = (args[1] as { k?: number; topics?: string[] } | undefined) ?? {}
-    const hits = await ctx.retriever.searchPieces(query, {
+    const hits = await getContext().retriever.searchPieces(query, {
       k: options.k ?? 10,
       topics: options.topics,
     })
@@ -36,15 +40,15 @@ export function registerRetrievalHandlers(ipc: IpcLike, ctx: RetrievalContext): 
   })
 
   ipc.handle(RETRIEVAL_CHANNELS.expand, (_event, ...args): Expansion => {
-    return ctx.expander.expand(args[0] as string, args[1] as Expansion['level'])
+    return getContext().expander.expand(args[0] as string, args[1] as Expansion['level'])
   })
 
   ipc.handle(RETRIEVAL_CHANNELS.getSource, (_event, ...args): string => {
     const sourceId = args[0] as string
-    const markdown = ctx.expander.getSource(sourceId)
+    const markdown = getContext().expander.getSource(sourceId)
     if (markdown === undefined) throw new Error(`Unknown source "${sourceId}"`)
     return markdown
   })
 
-  ipc.handle(RETRIEVAL_CHANNELS.listTopics, (): string[] => ctx.topics.all())
+  ipc.handle(RETRIEVAL_CHANNELS.listTopics, (): string[] => getContext().topics.all())
 }

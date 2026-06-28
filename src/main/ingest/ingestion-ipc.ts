@@ -18,13 +18,13 @@ export const INGEST_AUTHORED_CHANNEL = 'ingest:authored'
 
 /**
  * Wire the drag-drop (file paths) and author-in-app (Markdown) triggers over IPC.
- * The renderer invokes these channels; the main process ingests.
+ * `getService` resolves the active workspace's ingestion per call.
  */
-export function registerIngestionHandlers(ipc: IpcLike, service: IngestionApi): void {
+export function registerIngestionHandlers(ipc: IpcLike, getService: () => IngestionApi): void {
   ipc.handle(INGEST_PATHS_CHANNEL, (_event, ...args): Promise<IngestResult[]> => {
-    return service.ingestPaths(args[0] as string[])
+    return getService().ingestPaths(args[0] as string[])
   })
   ipc.handle(INGEST_AUTHORED_CHANNEL, (_event, ...args) => {
-    return service.ingestAuthored(args[0] as string)
+    return getService().ingestAuthored(args[0] as string)
   })
 }

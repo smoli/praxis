@@ -9,6 +9,10 @@ const getPathForFile = webUtils.getPathForFile as (file: unknown) => string
 // The typed API bridged to the renderer (contextIsolation on). Each call forwards
 // to a main-process handler; the renderer never touches Node/Electron.
 const api: PraxisApi & { getPathForFile: (file: unknown) => string } = {
+  openWorkspaceDialog: () => ipcRenderer.invoke('workspace:open_dialog'),
+  openWorkspace: (path: string) => ipcRenderer.invoke('workspace:open', path),
+  recentWorkspaces: () => ipcRenderer.invoke('workspace:recents'),
+  currentWorkspace: () => ipcRenderer.invoke('workspace:current'),
   search: (query: string, options?: SearchOptions) =>
     ipcRenderer.invoke('retrieval:search', query, options),
   expand: (pieceId: string, level: ExpandLevel) =>

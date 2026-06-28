@@ -1,22 +1,28 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { watch } from 'vue'
+import { onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ChatPanel from './components/ChatPanel.vue'
 import SearchPanel from './components/SearchPanel.vue'
+import StartPage from './components/StartPage.vue'
 import TopicsPanel from './components/TopicsPanel.vue'
 import { SUPPORTED_LOCALES } from './i18n'
 import { useLocaleStore } from './stores/locale'
+import { useWorkspaceStore } from './stores/workspace'
 
 const { t, locale } = useI18n()
 const { locale: selectedLocale } = storeToRefs(useLocaleStore())
+const { current } = storeToRefs(useWorkspaceStore())
 
 // The locale store is the source of truth; mirror it into vue-i18n.
 watch(selectedLocale, (next) => (locale.value = next), { immediate: true })
+
+onMounted(() => useWorkspaceStore().load())
 </script>
 
 <template>
-  <div class="shell">
+  <StartPage v-if="!current" />
+  <div v-else class="shell">
     <header class="shell__header">
       <h1>{{ t('app.title') }}</h1>
       <p>{{ t('shell.tagline') }}</p>

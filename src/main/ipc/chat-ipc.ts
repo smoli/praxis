@@ -8,9 +8,9 @@ export interface ChatAgent {
   send(message: string, sessionId?: string): Promise<ChatReply>
 }
 
-/** Bridge the renderer's chat to the conversational `claude` agent. */
-export function registerChatHandlers(ipc: IpcLike, agent: ChatAgent): void {
+/** Bridge the renderer's chat to the conversational `claude` agent (active workspace). */
+export function registerChatHandlers(ipc: IpcLike, getAgent: () => ChatAgent): void {
   ipc.handle(CHAT_SEND_CHANNEL, (_event, ...args): Promise<ChatReply> => {
-    return agent.send(args[0] as string, args[1] as string | undefined)
+    return getAgent().send(args[0] as string, args[1] as string | undefined)
   })
 }

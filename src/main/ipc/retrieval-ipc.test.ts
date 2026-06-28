@@ -70,11 +70,11 @@ describe('registerRetrievalHandlers', () => {
     )
 
     const ipc = new FakeIpc()
-    registerRetrievalHandlers(ipc, {
+    registerRetrievalHandlers(ipc, () => ({
       retriever: new Retriever(embedder, vectors, pieces),
       expander: new Expander(pieces, sources),
       topics,
-    })
+    }))
     return ipc
   }
 

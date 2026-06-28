@@ -34,7 +34,19 @@ export interface ChatReply {
   sessionId: string
 }
 
+export interface WorkspaceInfo {
+  path: string
+  name: string
+  openedAt: number
+}
+
 export interface PraxisApi {
+  /** Pick a folder and open it as the workspace (null if cancelled). */
+  openWorkspaceDialog(): Promise<WorkspaceInfo | null>
+  /** Open a specific (recent) workspace path. */
+  openWorkspace(path: string): Promise<WorkspaceInfo>
+  recentWorkspaces(): Promise<WorkspaceInfo[]>
+  currentWorkspace(): Promise<WorkspaceInfo | null>
   search(query: string, options?: SearchOptions): Promise<SearchHit[]>
   expand(pieceId: string, level: ExpandLevel): Promise<Expansion>
   getSource(sourceId: string): Promise<string>

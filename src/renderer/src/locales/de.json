@@ -2,6 +2,12 @@
   "app": {
     "title": "Praxis"
   },
+  "start": {
+    "tagline": "Dein Wissen, gefunden und erweitert.",
+    "openFolder": "Workspace öffnen…",
+    "recent": "Zuletzt verwendet",
+    "empty": "Öffne einen Ordner für einen lokal-first Wissens-Workspace."
+  },
   "shell": {
     "tagline": "Lokal-first Wissen — finden, dann erweitern.",
     "columns": {

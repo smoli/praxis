@@ -16,7 +16,7 @@ describe('registerChatHandlers', () => {
   it('routes chat:send to the agent, threading the session id', async () => {
     const agent: ChatAgent = { send: vi.fn(async () => ({ reply: 'pong', sessionId: 's2' })) }
     const ipc = new FakeIpc()
-    registerChatHandlers(ipc, agent)
+    registerChatHandlers(ipc, () => agent)
 
     const result = await ipc.invoke(CHAT_SEND_CHANNEL, 'ping', 's1')
     expect(result).toEqual({ reply: 'pong', sessionId: 's2' })

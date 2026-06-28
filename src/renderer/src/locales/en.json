@@ -2,6 +2,12 @@
   "app": {
     "title": "Praxis"
   },
+  "start": {
+    "tagline": "Your knowledge, found and expanded.",
+    "openFolder": "Open a workspace…",
+    "recent": "Recent workspaces",
+    "empty": "Open a folder to start a local-first knowledge workspace."
+  },
   "shell": {
     "tagline": "Local-first knowledge — found, then expanded.",
     "columns": {
