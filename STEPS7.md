@@ -41,10 +41,18 @@ npm run rebuild:node       # before `npm test` again (back to Node ABI)
 into `<userData>/workspace/inbox` (or set `WORKSPACE_DIR`). It gets extracted,
 enriched via your `claude` CLI, indexed, and is then searchable in the panel.
 
+## Columns (done)
+
+- [x] **Topics column** — a drop area: drag files on → import + enrich (TopicsPanel).
+- [x] **Content column** — search + expansion (SearchPanel).
+- [x] **Chat column** — converse with the `claude` agent (ChatPanel + ClaudeChatAgent,
+      session-threaded). Runs `claude` in the Workspace cwd; with a workspace
+      `.mcp.json` (the praxis MCP server, STEPS6) it answers grounded in the corpus.
+
 ## Deferred
 
-- [ ] Topics + chat columns; an in-app ingestion/authoring UI (the IPC channels +
-      watched folder exist; the UI surface for them doesn't yet).
+- [ ] Auto-generate the workspace `.mcp.json` so chat has corpus access out of the
+      box (today the user drops in the STEPS6 config). In-app "New note" authoring.
 
 ## Conclusion summary
 

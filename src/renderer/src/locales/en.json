@@ -23,5 +23,10 @@
     "dropHint": "Drop files here to add them",
     "working": "Adding {n} file(s)…",
     "done": "Added {ok} of {total}"
+  },
+  "chat": {
+    "placeholder": "Ask about your knowledge…",
+    "send": "Send",
+    "thinking": "Thinking…"
   }
 }

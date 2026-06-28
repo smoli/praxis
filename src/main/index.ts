@@ -15,7 +15,9 @@ import { IngestionService } from './ingest/ingestion-service.js'
 import { IngestionWorkflow } from './ingest/ingestion-workflow.js'
 import { Ingestor } from './ingest/ingestor.js'
 import { WatchedFolderTrigger } from './ingest/watched-folder-trigger.js'
+import { registerChatHandlers } from './ipc/chat-ipc.js'
 import { registerRetrievalHandlers } from './ipc/retrieval-ipc.js'
+import { ClaudeChatAgent } from './llm/claude-chat-agent.js'
 import { ClaudeCliClient } from './llm/claude-cli-client.js'
 import { Expander } from './retrieval/expander.js'
 import { Retriever } from './retrieval/retriever.js'
@@ -91,6 +93,10 @@ function startBackend(): void {
   new WatchedFolderTrigger(new ChokidarWatcher(inbox), (paths) => {
     void workflow.ingestPaths(paths)
   }).start()
+
+  // Chat runs `claude` in the Workspace, so a workspace `.mcp.json` (registering
+  // the praxis MCP server) gives the agent corpus access.
+  registerChatHandlers(ipc, new ClaudeChatAgent({ cwd: workspaceDir }))
 }
 
 void app.whenReady().then(() => {

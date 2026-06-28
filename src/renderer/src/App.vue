@@ -2,6 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ChatPanel from './components/ChatPanel.vue'
 import SearchPanel from './components/SearchPanel.vue'
 import TopicsPanel from './components/TopicsPanel.vue'
 import { SUPPORTED_LOCALES } from './i18n'
@@ -36,7 +37,9 @@ watch(selectedLocale, (next) => (locale.value = next), { immediate: true })
         <h2 class="shell__col-title">{{ t('shell.columns.content') }}</h2>
         <SearchPanel />
       </section>
-      <section class="shell__col shell__col--chat">{{ t('shell.columns.chat') }}</section>
+      <section class="shell__col shell__col--chat">
+        <ChatPanel />
+      </section>
     </main>
   </div>
 </template>

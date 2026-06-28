@@ -1,0 +1,70 @@
+import { execFile } from 'node:child_process'
+import process from 'node:process'
+
+export interface ChatReply {
+  reply: string
+  /** The claude session id, to thread follow-up turns. */
+  sessionId: string
+}
+
+/** Runs the CLI in `cwd` with args, feeding `input` on stdin, resolving stdout. */
+export type ChatRunner = (
+  command: string,
+  args: string[],
+  input: string,
+  cwd: string,
+) => Promise<string>
+
+export interface ClaudeChatOptions {
+  command?: string
+  /** Working directory — the Workspace, so a workspace `.mcp.json` is picked up. */
+  cwd?: string
+  /** Optional explicit MCP config (registers the praxis tools for corpus access). */
+  mcpConfigPath?: string
+  run?: ChatRunner
+}
+
+/**
+ * Conversational agent over the external `claude` CLI (print mode, JSON output so
+ * we can thread the session). When the praxis MCP server is configured (workspace
+ * `.mcp.json` or `mcpConfigPath`), the agent can search the corpus via the tools.
+ * The spawn is behind a `ChatRunner` seam, so the logic is unit-tested.
+ */
+export class ClaudeChatAgent {
+  readonly #command: string
+  readonly #cwd: string
+  readonly #mcpConfigPath: string | undefined
+  readonly #run: ChatRunner
+
+  constructor(options: ClaudeChatOptions = {}) {
+    this.#command = options.command ?? process.env['CLAUDE_CLI_PATH'] ?? 'claude'
+    this.#cwd = options.cwd ?? process.cwd()
+    this.#mcpConfigPath = options.mcpConfigPath
+    this.#run = options.run ?? defaultChatRunner
+  }
+
+  async send(message: string, sessionId?: string): Promise<ChatReply> {
+    const args = ['-p', '--output-format', 'json']
+    if (this.#mcpConfigPath) args.push('--mcp-config', this.#mcpConfigPath)
+    if (sessionId) args.push('--resume', sessionId)
+
+    const stdout = await this.#run(this.#command, args, message, this.#cwd)
+    const parsed = JSON.parse(stdout) as { result?: string; session_id?: string }
+    return { reply: parsed.result ?? '', sessionId: parsed.session_id ?? sessionId ?? '' }
+  }
+}
+
+const defaultChatRunner: ChatRunner = (command, args, input, cwd) =>
+  new Promise((resolve, reject) => {
+    const child = execFile(
+      command,
+      args,
+      { cwd, maxBuffer: 64 * 1024 * 1024 },
+      (error, stdout, stderr) => {
+        if (error)
+          reject(new Error(`claude chat failed: ${stderr || error.message}`, { cause: error }))
+        else resolve(stdout)
+      },
+    )
+    child.stdin?.end(input)
+  })

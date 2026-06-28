@@ -16,6 +16,8 @@ const api: PraxisApi & { getPathForFile: (file: unknown) => string } = {
   getSource: (sourceId: string) => ipcRenderer.invoke('retrieval:get_source', sourceId),
   listTopics: () => ipcRenderer.invoke('retrieval:list_topics'),
   ingestPaths: (paths: string[]) => ipcRenderer.invoke('ingest:paths', paths),
+  chat: (message: string, sessionId?: string) =>
+    ipcRenderer.invoke('chat:send', message, sessionId),
   getPathForFile,
 }
 

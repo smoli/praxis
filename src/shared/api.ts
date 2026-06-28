@@ -29,6 +29,11 @@ export interface IngestResult {
   error?: string
 }
 
+export interface ChatReply {
+  reply: string
+  sessionId: string
+}
+
 export interface PraxisApi {
   search(query: string, options?: SearchOptions): Promise<SearchHit[]>
   expand(pieceId: string, level: ExpandLevel): Promise<Expansion>
@@ -36,4 +41,6 @@ export interface PraxisApi {
   listTopics(): Promise<string[]>
   /** Import + enrich files (drag-drop). */
   ingestPaths(paths: string[]): Promise<IngestResult[]>
+  /** Send a chat message to the agent; thread follow-ups with the returned id. */
+  chat(message: string, sessionId?: string): Promise<ChatReply>
 }
