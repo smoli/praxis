@@ -14,5 +14,9 @@
     "label": "Sprache",
     "en": "Englisch",
     "de": "Deutsch"
+  },
+  "search": {
+    "placeholder": "Durchsuche dein Wissen…",
+    "action": "Suchen"
   }
 }

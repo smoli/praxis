@@ -1,12 +1,10 @@
 /// <reference types="vite/client" />
 
-// Keep this shape in sync with `Api` in src/preload/index.ts (kept inline to
-// avoid pulling node/electron types into the web tsconfig).
+import type { PraxisApi } from '../../shared/api'
+
 declare global {
   interface Window {
-    api: {
-      versions: { electron: string; chrome: string; node: string }
-    }
+    api: PraxisApi
   }
 }
 

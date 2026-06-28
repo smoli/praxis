@@ -14,5 +14,9 @@
     "label": "Language",
     "en": "English",
     "de": "German"
+  },
+  "search": {
+    "placeholder": "Search your knowledge…",
+    "action": "Search"
   }
 }

@@ -1,18 +1,15 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
+import type { ExpandLevel, PraxisApi, SearchOptions } from '../shared/api.js'
 
-/**
- * The minimal, typed API bridged to the renderer. It grows as features land
- * (search, expand, list_artifacts, …); the renderer never touches Node/Electron
- * directly. Keep `Window['api']` in src/renderer/src/env.d.ts in sync.
- */
-const api = {
-  versions: {
-    electron: process.versions.electron,
-    chrome: process.versions.chrome,
-    node: process.versions.node,
-  },
+// The typed API bridged to the renderer (contextIsolation on). Each call forwards
+// to a main-process retrieval handler; the renderer never touches Node/Electron.
+const api: PraxisApi = {
+  search: (query: string, options?: SearchOptions) =>
+    ipcRenderer.invoke('retrieval:search', query, options),
+  expand: (pieceId: string, level: ExpandLevel) =>
+    ipcRenderer.invoke('retrieval:expand', pieceId, level),
+  getSource: (sourceId: string) => ipcRenderer.invoke('retrieval:get_source', sourceId),
+  listTopics: () => ipcRenderer.invoke('retrieval:list_topics'),
 }
 
 contextBridge.exposeInMainWorld('api', api)
-
-export type Api = typeof api
