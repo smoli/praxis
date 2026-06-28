@@ -2,6 +2,7 @@ import type { FileSourceStore } from '../workspace/file-source-store.js'
 import type { RelationshipStore } from '../workspace/relationship-store.js'
 import type { TopicStore } from '../workspace/topic-store.js'
 import type { Enricher, EnrichmentResult } from './enrichment.js'
+import { preserveArtifactState } from './preserve-artifact-state.js'
 import type { WorkspaceIndexer } from './workspace-indexer.js'
 
 export interface PipelineStores {
@@ -42,15 +43,15 @@ export class EnrichmentPipeline {
     const topics = this.#topics.resolve(result.topics)
     const pieces = result.pieces.map((p) => ({ ...p, topics: this.#topics.resolve(p.topics) }))
 
+    // Re-enrichment preserves human-owned artifact state (§12); a fresh source has none.
+    const previous = this.#sources.getEnrichment(sourceId)?.artifacts ?? []
+    const artifacts = preserveArtifactState(previous, result.artifacts)
+
     this.#sources.savePieces(sourceId, pieces)
-    this.#sources.saveEnrichment(sourceId, {
-      summary: result.summary,
-      topics,
-      artifacts: result.artifacts,
-    })
+    this.#sources.saveEnrichment(sourceId, { summary: result.summary, topics, artifacts })
     this.#relationships.setSourceRelationships(sourceId, result.relationships)
     await this.#indexer.indexSource(input, pieces, result.summary)
 
-    return { ...result, topics, pieces }
+    return { ...result, topics, pieces, artifacts }
   }
 }

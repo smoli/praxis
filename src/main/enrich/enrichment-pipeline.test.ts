@@ -8,6 +8,7 @@ import type { Source } from '../../shared/source.js'
 import { openDatabase } from '../db/open-database.js'
 import { PieceIndex } from '../db/piece-index.js'
 import { SqliteVectorStore } from '../db/sqlite-vector-store.js'
+import { ArtifactService } from '../workspace/artifact-service.js'
 import { FileSourceStore } from '../workspace/file-source-store.js'
 import { RelationshipStore } from '../workspace/relationship-store.js'
 import { TopicStore } from '../workspace/topic-store.js'
@@ -97,5 +98,27 @@ describe('EnrichmentPipeline (load -> enrich -> persist -> index)', () => {
   it('throws for an unknown source', async () => {
     const { pipeline } = build('{"summary":"s"}')
     await expect(pipeline.run('missing')).rejects.toThrow(/unknown source/)
+  })
+
+  it('preserves human-owned artifact state across re-enrichment (§12)', async () => {
+    const response = JSON.stringify({
+      summary: 's',
+      artifacts: [{ kind: 'decision', text: 'Use Postgres', quote: 'We will use Postgres.' }],
+    })
+    const { sources, pipeline } = build(response)
+    sources.save(source())
+
+    const first = await pipeline.run('src1')
+    const decisionId = first.artifacts.find((a) => a.kind === 'decision')!.id
+
+    // Human marks it superseded, then the source is re-enriched.
+    new ArtifactService(sources).setState(decisionId, 'superseded')
+    const second = await pipeline.run('src1')
+
+    const decision = second.artifacts.find((a) => a.kind === 'decision')!
+    expect(decision).toMatchObject({ id: decisionId, state: 'superseded' })
+    expect(sources.getEnrichment('src1')!.artifacts.find((a) => a.kind === 'decision')!.state).toBe(
+      'superseded',
+    )
   })
 })
