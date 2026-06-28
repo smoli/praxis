@@ -4,12 +4,13 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { PraxisApi, SearchHit } from '../../../shared/api'
 import { useSearchStore } from './search'
 
-let api: { search: Mock; expand: Mock; getSource: Mock; listTopics: Mock }
+let api: { search: Mock; piecesByTopic: Mock; expand: Mock; getSource: Mock; listTopics: Mock }
 
 beforeEach(() => {
   setActivePinia(createPinia())
   api = {
     search: vi.fn(async () => [] as SearchHit[]),
+    piecesByTopic: vi.fn(async () => [] as SearchHit[]),
     expand: vi.fn(async () => ({ level: 'section', sourceId: 's', text: '' })),
     getSource: vi.fn(async () => ''),
     listTopics: vi.fn(async () => []),
@@ -37,6 +38,26 @@ describe('useSearchStore', () => {
     await store.search()
     expect(store.hits).toEqual([])
     expect(api.search).not.toHaveBeenCalled()
+  })
+
+  it('browseTopic loads the topic’s pieces as hits and sets the active topic', async () => {
+    const hits: SearchHit[] = [
+      { pieceId: 'p1', sourceId: 's1', text: 'x', topics: ['arch'], distance: 0 },
+    ]
+    api.piecesByTopic.mockResolvedValue(hits)
+    const store = useSearchStore()
+    await store.browseTopic('arch')
+    expect(api.piecesByTopic).toHaveBeenCalledWith('arch')
+    expect(store.hits).toEqual(hits)
+    expect(store.activeTopic).toBe('arch')
+  })
+
+  it('a search clears the active topic', async () => {
+    const store = useSearchStore()
+    await store.browseTopic('arch')
+    store.query = 'q'
+    await store.search()
+    expect(store.activeTopic).toBeNull()
   })
 
   it('selecting a hit loads its expansion', async () => {

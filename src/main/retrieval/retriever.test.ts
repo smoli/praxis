@@ -64,6 +64,16 @@ describe('Retriever.searchPieces', () => {
     expect(hits.map((h) => h.id)).toEqual(['p2'])
   })
 
+  it('browses all pieces of a topic (unranked)', async () => {
+    const { indexer, retriever } = setup()
+    await indexer.indexSource(
+      { id: 'src1', markdown: 'body' },
+      [piece('p1', 'one', ['arch']), piece('p2', 'two', ['storage'])],
+      'summary',
+    )
+    expect(retriever.piecesByTopic('arch').map((p) => p.id)).toEqual(['p1'])
+  })
+
   it('returns nothing for an empty index or k<=0', async () => {
     const { retriever, indexer } = setup()
     expect(await retriever.searchPieces('anything', { k: 5 })).toEqual([])

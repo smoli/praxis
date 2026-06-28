@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useSearchStore } from '../stores/search'
 
 const { t } = useI18n()
+const search = useSearchStore()
 const topics = ref<string[]>([])
 const status = ref('')
 const dragging = ref(false)
@@ -39,7 +41,11 @@ async function onDrop(event: DragEvent): Promise<void> {
     <p class="topics__hint">{{ t('ingest.dropHint') }}</p>
     <p v-if="status" class="topics__status">{{ status }}</p>
     <ul class="topics__list">
-      <li v-for="topic in topics" :key="topic">{{ topic }}</li>
+      <li v-for="topic in topics" :key="topic">
+        <button type="button" class="topics__topic" @click="search.browseTopic(topic)">
+          {{ topic }}
+        </button>
+      </li>
     </ul>
   </div>
 </template>
@@ -74,5 +80,18 @@ async function onDrop(event: DragEvent): Promise<void> {
   margin: 0;
   padding: 0;
   overflow: auto;
+}
+.topics__topic {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0.2rem 0;
+  cursor: pointer;
+  color: inherit;
+}
+.topics__topic:hover {
+  color: #4a90d9;
 }
 </style>

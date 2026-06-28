@@ -15,6 +15,7 @@ const api: PraxisApi & { getPathForFile: (file: unknown) => string } = {
   currentWorkspace: () => ipcRenderer.invoke('workspace:current'),
   search: (query: string, options?: SearchOptions) =>
     ipcRenderer.invoke('retrieval:search', query, options),
+  piecesByTopic: (topic: string) => ipcRenderer.invoke('retrieval:by_topic', topic),
   expand: (pieceId: string, level: ExpandLevel) =>
     ipcRenderer.invoke('retrieval:expand', pieceId, level),
   getSource: (sourceId: string) => ipcRenderer.invoke('retrieval:get_source', sourceId),

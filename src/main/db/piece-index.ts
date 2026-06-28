@@ -23,6 +23,7 @@ export class PieceIndex {
   readonly #deletePiecesForSource: Database.Statement
   readonly #getPiece: Database.Statement
   readonly #getTopics: Database.Statement
+  readonly #idsByTopic: Database.Statement
   readonly #count: Database.Statement
 
   constructor(db: Database.Database) {
@@ -38,6 +39,9 @@ export class PieceIndex {
     this.#deletePiecesForSource = db.prepare('DELETE FROM pieces WHERE source_id = ?')
     this.#getPiece = db.prepare('SELECT * FROM pieces WHERE id = ?')
     this.#getTopics = db.prepare('SELECT topic FROM piece_topics WHERE piece_id = ? ORDER BY topic')
+    this.#idsByTopic = db.prepare(
+      'SELECT piece_id FROM piece_topics WHERE topic = ? ORDER BY piece_id',
+    )
     this.#count = db.prepare('SELECT COUNT(*) AS n FROM pieces')
   }
 
@@ -72,6 +76,12 @@ export class PieceIndex {
       trace: { start: row.trace_start, end: row.trace_end, quote: row.trace_quote },
       topics,
     }
+  }
+
+  /** All pieces tagged with a topic (for browsing). */
+  byTopic(topic: string): Piece[] {
+    const ids = (this.#idsByTopic.all(topic) as { piece_id: string }[]).map((r) => r.piece_id)
+    return ids.map((id) => this.get(id)).filter((p): p is Piece => p !== undefined)
   }
 
   count(): number {

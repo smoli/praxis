@@ -21,6 +21,20 @@ describe('PieceIndex', () => {
     expect(index().get('nope')).toBeUndefined()
   })
 
+  it('lists pieces by topic for browsing', () => {
+    const idx = index()
+    idx.replaceSourcePieces('s1', [piece('p1', 's1', ['arch']), piece('p2', 's1', ['storage'])])
+    idx.replaceSourcePieces('s2', [piece('p3', 's2', ['arch'])])
+    expect(
+      idx
+        .byTopic('arch')
+        .map((p) => p.id)
+        .sort(),
+    ).toEqual(['p1', 'p3'])
+    expect(idx.byTopic('storage').map((p) => p.id)).toEqual(['p2'])
+    expect(idx.byTopic('none')).toEqual([])
+  })
+
   it('replaces a source’s pieces (and their topics) on re-index, leaving others', () => {
     const idx = index()
     idx.replaceSourcePieces('s1', [piece('p1', 's1', ['t'])])

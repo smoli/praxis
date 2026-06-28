@@ -143,6 +143,6 @@ void app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => {
-  // macOS apps usually stay active until the user quits explicitly.
-  if (process.platform !== 'darwin') app.quit()
+  // We also quit immediately on macOS
+  app.quit()
 })

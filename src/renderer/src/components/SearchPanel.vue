@@ -5,7 +5,7 @@ import { useSearchStore } from '../stores/search'
 
 const { t } = useI18n()
 const store = useSearchStore()
-const { query, hits, expansion } = storeToRefs(store)
+const { query, hits, expansion, activeTopic } = storeToRefs(store)
 </script>
 
 <template>
@@ -19,6 +19,9 @@ const { query, hits, expansion } = storeToRefs(store)
       />
       <button type="submit">{{ t('search.action') }}</button>
     </form>
+    <p v-if="activeTopic" class="search__topic">
+      {{ t('search.browsingTopic', { topic: activeTopic }) }}
+    </p>
     <ul class="search__results">
       <li v-for="hit in hits" :key="hit.pieceId">
         <button type="button" class="search__hit" @click="store.select(hit)">{{ hit.text }}</button>

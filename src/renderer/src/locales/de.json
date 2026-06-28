@@ -23,7 +23,8 @@
   },
   "search": {
     "placeholder": "Durchsuche dein Wissen…",
-    "action": "Suchen"
+    "action": "Suchen",
+    "browsingTopic": "Thema: {topic}"
   },
   "ingest": {
     "dropHint": "Dateien hier ablegen zum Hinzufügen",

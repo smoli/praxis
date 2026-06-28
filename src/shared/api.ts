@@ -48,6 +48,8 @@ export interface PraxisApi {
   recentWorkspaces(): Promise<WorkspaceInfo[]>
   currentWorkspace(): Promise<WorkspaceInfo | null>
   search(query: string, options?: SearchOptions): Promise<SearchHit[]>
+  /** Browse: all pieces tagged with a topic. */
+  piecesByTopic(topic: string): Promise<SearchHit[]>
   expand(pieceId: string, level: ExpandLevel): Promise<Expansion>
   getSource(sourceId: string): Promise<string>
   listTopics(): Promise<string[]>

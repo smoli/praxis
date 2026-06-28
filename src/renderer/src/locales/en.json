@@ -23,7 +23,8 @@
   },
   "search": {
     "placeholder": "Search your knowledge…",
-    "action": "Search"
+    "action": "Search",
+    "browsingTopic": "Browsing topic: {topic}"
   },
   "ingest": {
     "dropHint": "Drop files here to add them",

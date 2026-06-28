@@ -87,6 +87,12 @@ describe('registerRetrievalHandlers', () => {
     expect(hits[0]).toMatchObject({ pieceId: 'p1', sourceId: 'src1', topics: ['arch'] })
   })
 
+  it('by_topic lists the topic’s pieces as hits', async () => {
+    const ipc = await setup()
+    const hits = (await ipc.invoke(RETRIEVAL_CHANNELS.byTopic, 'arch')) as { pieceId: string }[]
+    expect(hits.map((h) => h.pieceId)).toEqual(['p1'])
+  })
+
   it('expand, get_source and list_topics route through', async () => {
     const ipc = await setup()
     expect(

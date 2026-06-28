@@ -50,4 +50,9 @@ export class Retriever {
     }
     return results
   }
+
+  /** Browse: all pieces tagged with a topic (no ranking). */
+  piecesByTopic(topic: string): Piece[] {
+    return this.#pieces.byTopic(topic)
+  }
 }

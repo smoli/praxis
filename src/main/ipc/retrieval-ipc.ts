@@ -12,6 +12,7 @@ export interface RetrievalContext {
 
 export const RETRIEVAL_CHANNELS = {
   search: 'retrieval:search',
+  byTopic: 'retrieval:by_topic',
   expand: 'retrieval:expand',
   getSource: 'retrieval:get_source',
   listTopics: 'retrieval:list_topics',
@@ -37,6 +38,18 @@ export function registerRetrievalHandlers(ipc: IpcLike, getContext: () => Retrie
       topics: h.topics,
       distance: h.distance,
     }))
+  })
+
+  ipc.handle(RETRIEVAL_CHANNELS.byTopic, (_event, ...args): SearchHit[] => {
+    return getContext()
+      .retriever.piecesByTopic(args[0] as string)
+      .map((p) => ({
+        pieceId: p.id,
+        sourceId: p.sourceId,
+        text: p.text,
+        topics: p.topics,
+        distance: 0,
+      }))
   })
 
   ipc.handle(RETRIEVAL_CHANNELS.expand, (_event, ...args): Expansion => {
