@@ -26,12 +26,23 @@ in a later slice.
 - [x] PDF extractor (pdfjs) — round-trip TDD (written by pdf-lib, read by pdfjs)
 - [ ] Outlook `.msg` extractor (pure-JS msgreader) — **needs a real `.msg` sample**
       from the owner to TDD honestly
-- [ ] ODT extractor — **needs Pandoc** (external binary); owner to confirm the
-      dependency before adding
+- [ ] ODT extractor — **skipped for now** (would need Pandoc; owner deferred it)
+- [ ] Outlook `.msg` — **skipped for now**; reminder set to get a sample
+
+### Triggers
+
+- [x] `IngestionService` — the single funnel (filter unsupported, isolate per-file
+      errors) for all three triggers; `ingestPaths` + `ingestAuthored` — TDD
+- [x] Watched folder: `FileWatcher` seam + `ChokidarWatcher` + `WatchedFolderTrigger`
+      (logic TDD'd with a fake watcher)
+- [x] Drag-drop + author-in-app: `registerIngestionHandlers` over an `IpcLike`
+      seam (TDD'd with a fake ipc)
+- [ ] **Wire into the Electron main process** — deferred until the better-sqlite3
+      Electron-ABI question is resolved (instantiating the DB in main is what
+      forces it; Phase 1 flag).
 
 ### Deferred (own slices)
 
-- [ ] Triggers: watched folder (chokidar), drag-drop (IPC), author-in-app
 - [ ] Ingestion queue + bulk confirmation gate (§11 Q3) — pairs with Phase 3
       enrichment cost (extraction itself is cheap)
 
