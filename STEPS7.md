@@ -29,14 +29,22 @@ npm run dev                # launch; SearchPanel queries the Index
 npm run rebuild:node       # before `npm test` again (back to Node ABI)
 ```
 
-The Index is populated by ingestion+enrichment (which needs the real `LLMClient`
-spawning the `claude` CLI — not yet wired; see below), or shared with the MCP
-server over the same `.praxis/index.sqlite`.
+## Self-contained ingestion (last mile — done)
+
+- [x] `ClaudeCliClient` — the real `LLMClient` (spawns `claude -p`, prompt on stdin,
+      `--append-system-prompt`), behind a `CliRunner` seam — TDD.
+- [x] `IngestionWorkflow` — extract → enrich → index, end-to-end TDD'd with fakes.
+- [x] `main` wires ingestion + enrichment (`ClaudeCliClient`) and a **watched
+      inbox** (`<workspace>/inbox`): drop a file → ingested, enriched, searchable.
+
+**Run it:** `npm run rebuild:electron && npm run dev`, then drop a `.md`/`.pdf`/…
+into `<userData>/workspace/inbox` (or set `WORKSPACE_DIR`). It gets extracted,
+enriched via your `claude` CLI, indexed, and is then searchable in the panel.
 
 ## Deferred
 
-- [ ] Real `LLMClient` (spawn `claude` CLI) + ingestion/enrichment wiring in the app
-      so the Index fills from the UI; topics + chat columns; ingestion UI.
+- [ ] Topics + chat columns; an in-app ingestion/authoring UI (the IPC channels +
+      watched folder exist; the UI surface for them doesn't yet).
 
 ## Conclusion summary
 
