@@ -86,7 +86,10 @@ function buildWorkspaceContext(workspaceDir: string, indexDbPath: string): Works
       topics,
     },
     ingestion: workflow,
-    chat: new ClaudeChatAgent({ cwd: workspaceDir }),
+    chat: new ClaudeChatAgent({
+      cwd: workspaceDir,
+      mcpConfigPath: join(workspaceDir, '.mcp.json'),
+    }),
     dispose: () => {
       void trigger.stop()
       db.close()

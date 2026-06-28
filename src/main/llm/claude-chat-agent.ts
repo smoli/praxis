@@ -19,10 +19,33 @@ export interface ClaudeChatOptions {
   command?: string
   /** Working directory — the Workspace, so a workspace `.mcp.json` is picked up. */
   cwd?: string
-  /** Optional explicit MCP config (registers the praxis tools for corpus access). */
+  /** Explicit MCP config (registers the praxis tools for corpus access). */
   mcpConfigPath?: string
+  /** Tools pre-allowed in headless mode (so calls don't block on a prompt). */
+  allowedTools?: string[]
+  /** Appended system prompt — tells the agent to search the corpus first. */
+  systemPrompt?: string
   run?: ChatRunner
 }
+
+/** The praxis MCP tools, pre-allowed so headless `claude -p` can call them. */
+export const PRAXIS_CHAT_TOOLS = [
+  'mcp__praxis__search_pieces',
+  'mcp__praxis__expand',
+  'mcp__praxis__get_source',
+  'mcp__praxis__get_raw',
+  'mcp__praxis__list_topics',
+  'mcp__praxis__list_artifacts',
+  'mcp__praxis__get_artifact',
+  'mcp__praxis__list_relationships',
+]
+
+const DEFAULT_SYSTEM_PROMPT =
+  "You answer questions about the user's personal knowledge base. ALWAYS use the " +
+  'praxis MCP tools first — call search_pieces (then expand for surrounding context, ' +
+  'and list_artifacts for todos/decisions) — and ground your answer in what they return, ' +
+  'referencing the sources. If the tools surface nothing relevant, say so plainly rather ' +
+  'than answering from general knowledge.'
 
 /**
  * Conversational agent over the external `claude` CLI (print mode, JSON output so
@@ -34,18 +57,26 @@ export class ClaudeChatAgent {
   readonly #command: string
   readonly #cwd: string
   readonly #mcpConfigPath: string | undefined
+  readonly #allowedTools: string[]
+  readonly #systemPrompt: string
   readonly #run: ChatRunner
 
   constructor(options: ClaudeChatOptions = {}) {
     this.#command = options.command ?? process.env['CLAUDE_CLI_PATH'] ?? 'claude'
     this.#cwd = options.cwd ?? process.cwd()
     this.#mcpConfigPath = options.mcpConfigPath
+    this.#allowedTools = options.allowedTools ?? PRAXIS_CHAT_TOOLS
+    this.#systemPrompt = options.systemPrompt ?? DEFAULT_SYSTEM_PROMPT
     this.#run = options.run ?? defaultChatRunner
   }
 
   async send(message: string, sessionId?: string): Promise<ChatReply> {
     const args = ['-p', '--output-format', 'json']
-    if (this.#mcpConfigPath) args.push('--mcp-config', this.#mcpConfigPath)
+    if (this.#mcpConfigPath) {
+      args.push('--mcp-config', this.#mcpConfigPath, '--strict-mcp-config')
+    }
+    if (this.#allowedTools.length > 0) args.push('--allowedTools', this.#allowedTools.join(','))
+    if (this.#systemPrompt) args.push('--append-system-prompt', this.#systemPrompt)
     if (sessionId) args.push('--resume', sessionId)
 
     const stdout = await this.#run(this.#command, args, message, this.#cwd)
