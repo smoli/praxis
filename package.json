@@ -6,9 +6,11 @@
   "type": "module",
   "description": "Local-first LLM knowledge-management app (see specs/).",
   "scripts": {
+    "pretest": "node scripts/ensure-node-abi.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "predev": "electron-rebuild -w better-sqlite3",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
