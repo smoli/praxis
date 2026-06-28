@@ -18,5 +18,10 @@
   "search": {
     "placeholder": "Search your knowledge…",
     "action": "Search"
+  },
+  "ingest": {
+    "dropHint": "Drop files here to add them",
+    "working": "Adding {n} file(s)…",
+    "done": "Added {ok} of {total}"
   }
 }

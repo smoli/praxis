@@ -22,9 +22,18 @@ export interface SearchOptions {
   topics?: string[]
 }
 
+export interface IngestResult {
+  path: string
+  status: 'ingested' | 'unsupported' | 'error'
+  sourceId?: string
+  error?: string
+}
+
 export interface PraxisApi {
   search(query: string, options?: SearchOptions): Promise<SearchHit[]>
   expand(pieceId: string, level: ExpandLevel): Promise<Expansion>
   getSource(sourceId: string): Promise<string>
   listTopics(): Promise<string[]>
+  /** Import + enrich files (drag-drop). */
+  ingestPaths(paths: string[]): Promise<IngestResult[]>
 }

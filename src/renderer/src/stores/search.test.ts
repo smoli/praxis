@@ -14,7 +14,7 @@ beforeEach(() => {
     getSource: vi.fn(async () => ''),
     listTopics: vi.fn(async () => []),
   }
-  window.api = api as unknown as PraxisApi
+  window.api = api as unknown as PraxisApi & { getPathForFile(file: File): string }
 })
 
 describe('useSearchStore', () => {

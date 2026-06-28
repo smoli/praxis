@@ -18,5 +18,10 @@
   "search": {
     "placeholder": "Durchsuche dein Wissen…",
     "action": "Suchen"
+  },
+  "ingest": {
+    "dropHint": "Dateien hier ablegen zum Hinzufügen",
+    "working": "Füge {n} Datei(en) hinzu…",
+    "done": "{ok} von {total} hinzugefügt"
   }
 }

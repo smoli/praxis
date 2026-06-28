@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PraxisApi } from '../../shared/api'
 import App from './App.vue'
 import { i18n } from './i18n'
 import { useLocaleStore } from './stores/locale'
@@ -12,6 +13,14 @@ describe('App shell', () => {
     pinia = createPinia()
     setActivePinia(pinia)
     i18n.global.locale.value = 'en'
+    window.api = {
+      search: vi.fn(async () => []),
+      expand: vi.fn(),
+      getSource: vi.fn(),
+      listTopics: vi.fn(async () => []),
+      ingestPaths: vi.fn(async () => []),
+      getPathForFile: vi.fn(() => ''),
+    } as unknown as PraxisApi & { getPathForFile(file: File): string }
   })
 
   function mountApp() {

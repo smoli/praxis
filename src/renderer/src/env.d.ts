@@ -4,7 +4,8 @@ import type { PraxisApi } from '../../shared/api'
 
 declare global {
   interface Window {
-    api: PraxisApi
+    // getPathForFile resolves a dropped File to its absolute path (preload/webUtils).
+    api: PraxisApi & { getPathForFile(file: File): string }
   }
 }
 

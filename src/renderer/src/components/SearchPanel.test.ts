@@ -20,7 +20,7 @@ beforeEach(() => {
     })),
     getSource: vi.fn(async () => ''),
     listTopics: vi.fn(async () => []),
-  } as unknown as PraxisApi
+  } as unknown as PraxisApi & { getPathForFile(file: File): string }
 })
 
 describe('SearchPanel', () => {
