@@ -48,9 +48,12 @@ in a later slice.
 
 ## Notes / decisions
 
-- Extracted Markdown is stored as a TEXT column on `sources` for now (simple,
-  testable). Moving it to on-disk files under `DATA_DIR` is a later optimization;
-  `SourceStore` is the seam that hides where it lives.
+- **File-as-truth (spec §7.2, decided after this slice):** the **Workspace** (git-
+  tracked files) is the source of truth; SQLite is a rebuildable **Index**. This
+  **supersedes** storing Markdown in the `sources` TEXT column — that store becomes
+  a projection of the files. **Next storage step:** a file-based workspace store
+  (`extracted.md` + YAML frontmatter, `pieces.json`, `relationships.json`) with the
+  SQLite layer rebuilt from it; `SourceStore`/`VectorStore` seams stay.
 - The Import/Native split is about **origin** (file vs authored-in-app), not format:
   a dropped `.md` is an Import that happens to use the passthrough extractor.
 

@@ -97,11 +97,34 @@ Priority tags: **[M]** must / **[S]** should / **[C]** could for v1.
 
 ### 7.2 Storage
 
-- **[M]** Raw originals and extracted Markdown are retained (Provenance layer).
-- **[M]** Atomic pieces, chunks, summaries, and derived artifacts are stored in a
-  local, embedded vector DB (SQLite + vector extension) with metadata and traces.
+The **Workspace is a git-trackable file tree** and the **source of truth**; the
+SQLite + `sqlite-vec` database is a **derived Index** rebuildable from it at any
+time. This is what lets the embedding model be swapped: drop the index and
+**re-embed** from the files (deterministic, no LLM — only vectors are
+regenerated). See "Durability & rebuild" below.
+
+- **[M]** Durable, file-based, git-tracked (the truth):
+  - `sources/<id>/original.<ext>` — the raw original (kept in git).
+  - `sources/<id>/extracted.md` — the Markdown carrier, with **YAML frontmatter**
+    holding the document-level derived data: `id`, `kind`, content hash,
+    timestamps, **topics**, **summary**, and **artifacts** (todos/decisions/open
+    questions) with their human-owned state + traces.
+  - `sources/<id>/pieces.json` — the atomic pieces (text + anchor + topic tags);
+    a JSON sidecar because it is machine-owned, high-volume, and body-derived.
+  - `relationships.json` — workspace-level cross-source typed edges (§7.7).
+- **[M]** Derived, **git-ignored**, rebuildable (the cache): `.praxis/index.sqlite`
+  (the `sqlite-vec` vectors + query structures) and the embedding model cache.
+- **[M]** **Chunks are not stored** — they are deterministic overlapping windows
+  over `extracted.md`, recomputed on demand / at re-embed.
 - **[M]** Markdown remains the human-readable carrier; the vector store is an index
-  over it, not a replacement for it.
+  over the Workspace, never a replacement for it.
+
+**Durability & rebuild:** everything needed to rebuild the Index lives in the
+Workspace files. **Re-embed** (emergency / model change) reads `extracted.md`
+(summary) + `pieces.json` (piece text), recomputes chunks from the body, and
+re-vectorizes with the chosen model — deterministic, local, no LLM. Re-_enrich_
+(re-running the LLM) is a separate, non-deterministic operation and is **not** on
+the model-change path.
 
 ### 7.3 Retrieval — find-then-expand
 

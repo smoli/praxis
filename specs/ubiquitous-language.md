@@ -91,6 +91,19 @@ The system is understood as **three layers** over the same knowledge.
   answered, decision superseded, edge removed) that the LLM must never overwrite
   and that survives re-ingestion.
 
+## Persistence
+
+- **Workspace** — the git-trackable file tree that is the **source of truth**:
+  raw originals + `extracted.md` (with YAML frontmatter for topics, summary, and
+  artifacts+state) + `pieces.json` + workspace-level `relationships.json`.
+- **Index** — the derived, git-ignored, rebuildable cache (`.praxis/index.sqlite`,
+  the `sqlite-vec` vectors + query structures) built from the Workspace. Never the
+  source of truth.
+- **Re-embed** — rebuild the Index's vectors from the Workspace text with the
+  chosen embedding model. Deterministic, local, no LLM; the supported path for
+  **changing the embedding model**. Distinct from re-Enrichment (which re-runs the
+  LLM and is non-deterministic).
+
 ## Harness
 
 - **Harness** — the app's surface that lets the external LLM operate over the
