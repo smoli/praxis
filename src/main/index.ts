@@ -98,11 +98,20 @@ function buildWorkspaceContext(workspaceDir: string, indexDbPath: string): Works
 }
 
 function startBackend(): void {
+  const appPath = app.getAppPath()
   const manager = new WorkspaceManager({
     recents: new RecentWorkspaces(join(app.getPath('userData'), 'recent-workspaces.json')),
     buildContext: buildWorkspaceContext,
-    // The workspace's .mcp.json launches the MCP server via tsx (dev-friendly).
-    mcpServer: { command: 'npx', args: ['tsx', join(app.getAppPath(), 'src', 'mcp', 'server.ts')] },
+    // Launch the MCP server under Electron's own runtime (ELECTRON_RUN_AS_NODE) so
+    // its native better-sqlite3 shares the app's (Electron) ABI, via tsx for TS.
+    mcpServer: {
+      command: process.execPath,
+      args: [
+        join(appPath, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
+        join(appPath, 'src', 'mcp', 'server.ts'),
+      ],
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    },
   })
 
   const ipc: IpcLike = { handle: (channel, listener) => ipcMain.handle(channel, listener) }

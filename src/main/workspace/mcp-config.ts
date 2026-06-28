@@ -4,6 +4,8 @@ import { join } from 'node:path'
 export interface McpServerLauncher {
   command: string
   args: string[]
+  /** Extra env (e.g. ELECTRON_RUN_AS_NODE so the server shares the Electron ABI). */
+  env?: Record<string, string>
 }
 
 /**
@@ -20,7 +22,7 @@ export function writeMcpConfig(
       praxis: {
         command: launcher.command,
         args: launcher.args,
-        env: { WORKSPACE_DIR: workspaceDir, INDEX_DB: indexDbPath },
+        env: { ...launcher.env, WORKSPACE_DIR: workspaceDir, INDEX_DB: indexDbPath },
       },
     },
   }
