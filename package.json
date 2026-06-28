@@ -65,6 +65,7 @@
   "dependencies": {
     "@huggingface/transformers": "^4.2.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
+    "@napi-rs/canvas": "^1.0.1",
     "better-sqlite3": "^12.11.1",
     "chokidar": "^5.0.0",
     "dompurify": "^3.4.11",
@@ -74,6 +75,7 @@
     "pdfjs-dist": "^6.1.200",
     "pinia": "^3.0.4",
     "sqlite-vec": "^0.1.9",
+    "tesseract.js": "^7.0.0",
     "turndown": "^7.2.4",
     "vue": "^3.5.39",
     "vue-i18n": "^11.4.6",

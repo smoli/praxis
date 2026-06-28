@@ -15,6 +15,7 @@ import { registerIngestionHandlers, type IpcLike } from './ingest/ingestion-ipc.
 import { IngestionService } from './ingest/ingestion-service.js'
 import { IngestionWorkflow } from './ingest/ingestion-workflow.js'
 import { Ingestor } from './ingest/ingestor.js'
+import { TesseractPdfOcr } from './ingest/tesseract-pdf-ocr.js'
 import { WatchedFolderTrigger } from './ingest/watched-folder-trigger.js'
 import { registerChatHandlers } from './ipc/chat-ipc.js'
 import { registerRetrievalHandlers } from './ipc/retrieval-ipc.js'
@@ -63,7 +64,8 @@ function buildWorkspaceContext(workspaceDir: string, indexDbPath: string): Works
   const topics = new TopicStore(workspaceDir)
   const relationships = new RelationshipStore(workspaceDir)
 
-  const registry = createDefaultExtractorRegistry()
+  // Tesseract (deu+eng) OCRs scanned PDFs; output is persisted, so it runs once.
+  const registry = createDefaultExtractorRegistry(new TesseractPdfOcr())
   const service = new IngestionService(new Ingestor(sources, registry), registry)
   const pipeline = new EnrichmentPipeline(
     new Enricher(new ClaudeCliClient()),
