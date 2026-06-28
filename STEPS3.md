@@ -29,8 +29,12 @@ CLAUDE.md determinism).
       topic tree is the next slice
 - [ ] Grounded relationships (supersedes / answered-by) — auto-assert only when
       extracted from the text
-- [ ] Embed pieces / chunks / summary via the `Embedder` seam (e5-base prefixes)
-- [ ] Write output to `pieces.json` + frontmatter; project into the SQLite Index
+- [x] Embed pieces / chunks / summary via the `Embedder` seam into the Index
+      (`WorkspaceIndexer`). Seam refactored to `embedPassages` / `embedQuery` so
+      model-specific e5 prefixes live in the impl, not callers.
+- [x] Write pieces to `pieces.json` (`FileSourceStore.savePieces`); `EnrichmentPipeline`
+      ties enrich → persist → index (end-to-end test: searchable from a query).
+- [ ] Write summary / topics / artifacts into `extracted.md` frontmatter (next slice)
 
 ### Invariants (dedicated tests)
 

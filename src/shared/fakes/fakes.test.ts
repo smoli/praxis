@@ -6,16 +6,21 @@ import { FakeVectorStore } from './fake-vector-store.js'
 describe('FakeEmbedder', () => {
   it('is deterministic and produces unit vectors of the configured dimension', async () => {
     const embedder = new FakeEmbedder(8)
-    const [a1] = await embedder.embed(['hello'])
-    const [a2] = await embedder.embed(['hello'])
+    const [a1] = await embedder.embedPassages(['hello'])
+    const [a2] = await embedder.embedPassages(['hello'])
     expect(a1).toHaveLength(8)
     expect(a1).toEqual(a2)
     expect(Math.hypot(...a1!)).toBeCloseTo(1)
   })
 
-  it('generally maps different texts to different vectors', async () => {
+  it('embeds a query identically to the same text as a passage', async () => {
     const embedder = new FakeEmbedder(8)
-    const [a, b] = await embedder.embed(['alpha', 'omega'])
+    const [passage] = await embedder.embedPassages(['needle'])
+    expect(await embedder.embedQuery('needle')).toEqual(passage)
+  })
+
+  it('generally maps different texts to different vectors', async () => {
+    const [a, b] = await new FakeEmbedder(8).embedPassages(['alpha', 'omega'])
     expect(a).not.toEqual(b)
   })
 })

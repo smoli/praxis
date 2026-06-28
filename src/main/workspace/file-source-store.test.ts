@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Piece } from '../../shared/piece.js'
 import type { Source } from '../../shared/source.js'
 import { FileSourceStore, sourceIdForPath } from './file-source-store.js'
 
@@ -65,5 +66,24 @@ describe('FileSourceStore', () => {
     const id = sourceIdForPath('/Users/x/Meeting Notes.md')
     expect(id).toMatch(/^meeting-notes-[0-9a-f]{8}$/)
     expect(sourceIdForPath('/Users/x/Meeting Notes.md')).toBe(id)
+  })
+
+  it('round-trips pieces through pieces.json', () => {
+    const store = new FileSourceStore(root)
+    const pieces: Piece[] = [
+      {
+        id: 'p1',
+        sourceId: 's1',
+        text: 'local-first',
+        trace: { start: 0, end: 11, quote: 'local-first' },
+        topics: ['arch'],
+      },
+    ]
+    store.savePieces('s1', pieces)
+    expect(store.getPieces('s1')).toEqual(pieces)
+  })
+
+  it('returns no pieces when none were written', () => {
+    expect(new FileSourceStore(root).getPieces('nope')).toEqual([])
   })
 })

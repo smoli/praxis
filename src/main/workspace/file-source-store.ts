@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import matter from 'gray-matter'
+import type { Piece } from '../../shared/piece.js'
 import type { Source } from '../../shared/source.js'
 
 /**
@@ -58,6 +59,18 @@ export class FileSourceStore {
     writeFileSync(join(this.#dir(id), `original${extension(originalFilename)}`), content)
   }
 
+  /** Write the source's atomic pieces (the machine-owned `pieces.json` sidecar). */
+  savePieces(sourceId: string, pieces: Piece[]): void {
+    mkdirSync(this.#dir(sourceId), { recursive: true })
+    writeFileSync(this.#piecesPath(sourceId), `${JSON.stringify(pieces, null, 2)}\n`)
+  }
+
+  getPieces(sourceId: string): Piece[] {
+    const path = this.#piecesPath(sourceId)
+    if (!existsSync(path)) return []
+    return JSON.parse(readFileSync(path, 'utf8')) as Piece[]
+  }
+
   count(): number {
     if (!existsSync(this.#sourcesDir)) return 0
     return readdirSync(this.#sourcesDir, { withFileTypes: true }).filter((e) => e.isDirectory())
@@ -70,6 +83,10 @@ export class FileSourceStore {
 
   #extractedPath(id: string): string {
     return join(this.#dir(id), 'extracted.md')
+  }
+
+  #piecesPath(id: string): string {
+    return join(this.#dir(id), 'pieces.json')
   }
 }
 
