@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Artifact } from '../../shared/artifact.js'
 import type { Piece } from '../../shared/piece.js'
 import type { Source } from '../../shared/source.js'
 import { FileSourceStore, sourceIdForPath } from './file-source-store.js'
@@ -85,5 +86,37 @@ describe('FileSourceStore', () => {
 
   it('returns no pieces when none were written', () => {
     expect(new FileSourceStore(root).getPieces('nope')).toEqual([])
+  })
+
+  it('merges enrichment into frontmatter and round-trips it, body untouched', () => {
+    const store = new FileSourceStore(root)
+    store.save(makeSource())
+    const artifact: Artifact = {
+      id: 'a1',
+      sourceId: 's1',
+      kind: 'decision',
+      text: 'Use Postgres',
+      trace: { start: 0, end: 3, quote: '# A' },
+      state: 'open',
+      createdBy: 'llm',
+    }
+    store.saveEnrichment('s1', { summary: 'sum', topics: ['t'], artifacts: [artifact] })
+
+    expect(store.getEnrichment('s1')).toEqual({
+      summary: 'sum',
+      topics: ['t'],
+      artifacts: [artifact],
+    })
+    // Source-level fields and the Markdown body survive the enrichment write.
+    expect(store.get('s1')).toMatchObject({ id: 's1', kind: 'import', markdown: '# A\n\nbody\n' })
+  })
+
+  it('has no enrichment before it is written, and rejects enrichment of a missing source', () => {
+    const store = new FileSourceStore(root)
+    store.save(makeSource())
+    expect(store.getEnrichment('s1')).toBeUndefined()
+    expect(() => store.saveEnrichment('nope', { summary: 's', topics: [], artifacts: [] })).toThrow(
+      /no source/,
+    )
   })
 })

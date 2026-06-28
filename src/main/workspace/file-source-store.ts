@@ -2,8 +2,16 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import matter from 'gray-matter'
+import type { Artifact } from '../../shared/artifact.js'
 import type { Piece } from '../../shared/piece.js'
 import type { Source } from '../../shared/source.js'
+
+/** Document-level enrichment stored in `extracted.md` frontmatter. */
+export interface SourceEnrichment {
+  summary: string
+  topics: string[]
+  artifacts: Artifact[]
+}
 
 /**
  * The file-based **source of truth** for Source documents (spec §7.2): each Source
@@ -69,6 +77,38 @@ export class FileSourceStore {
     const path = this.#piecesPath(sourceId)
     if (!existsSync(path)) return []
     return JSON.parse(readFileSync(path, 'utf8')) as Piece[]
+  }
+
+  /**
+   * Merge document-level enrichment (summary, topics, artifacts) into the Source's
+   * `extracted.md` frontmatter, leaving the Markdown body untouched. The Source
+   * must already exist (it is ingested first).
+   */
+  saveEnrichment(sourceId: string, enrichment: SourceEnrichment): void {
+    const path = this.#extractedPath(sourceId)
+    if (!existsSync(path)) {
+      throw new Error(`saveEnrichment: no source "${sourceId}" to enrich`)
+    }
+    const parsed = matter(readFileSync(path, 'utf8'))
+    const data = {
+      ...parsed.data,
+      summary: enrichment.summary,
+      topics: enrichment.topics,
+      artifacts: enrichment.artifacts,
+    }
+    writeFileSync(path, matter.stringify(ensureTrailingNewline(parsed.content), data))
+  }
+
+  getEnrichment(sourceId: string): SourceEnrichment | undefined {
+    const path = this.#extractedPath(sourceId)
+    if (!existsSync(path)) return undefined
+    const { data } = matter(readFileSync(path, 'utf8'))
+    if (data.summary === undefined) return undefined
+    return {
+      summary: String(data.summary),
+      topics: (data.topics as string[] | undefined) ?? [],
+      artifacts: (data.artifacts as Artifact[] | undefined) ?? [],
+    }
   }
 
   count(): number {

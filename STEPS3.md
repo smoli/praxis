@@ -34,7 +34,9 @@ CLAUDE.md determinism).
       model-specific e5 prefixes live in the impl, not callers.
 - [x] Write pieces to `pieces.json` (`FileSourceStore.savePieces`); `EnrichmentPipeline`
       ties enrich → persist → index (end-to-end test: searchable from a query).
-- [ ] Write summary / topics / artifacts into `extracted.md` frontmatter (next slice)
+- [x] Write summary / topics / artifacts into `extracted.md` frontmatter
+      (`FileSourceStore.saveEnrichment`/`getEnrichment`, merged, body untouched);
+      pipeline takes a `sourceId`, loads from the Workspace, persists all of it
 
 ### Invariants (dedicated tests)
 
