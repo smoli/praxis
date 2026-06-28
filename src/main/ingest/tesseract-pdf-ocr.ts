@@ -113,10 +113,23 @@ async function rasterizePdf(pdf: Buffer, scale: number): Promise<Buffer[]> {
   return pages
 }
 
+interface TesseractWorker {
+  recognize(image: Buffer): Promise<{ data: { text: string } }>
+}
+
+// One worker, lazily created and reused across pages and PDFs — it loads the
+// traineddata once instead of per call (the convenience `recognize` spins up a
+// fresh worker every time). Lives for the app session.
+let workerPromise: Promise<TesseractWorker> | undefined
+
 async function recognizeWithTesseract(png: Buffer, languages: string): Promise<string> {
-  const { recognize } = (await import('tesseract.js')) as unknown as {
-    recognize: (image: Buffer, langs: string) => Promise<{ data: { text: string } }>
-  }
-  const { data } = await recognize(png, languages)
+  workerPromise ??= (async () => {
+    const { createWorker } = (await import('tesseract.js')) as unknown as {
+      createWorker: (langs: string) => Promise<TesseractWorker>
+    }
+    return createWorker(languages)
+  })()
+  const worker = await workerPromise
+  const { data } = await worker.recognize(png)
   return data.text
 }

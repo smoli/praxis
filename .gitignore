@@ -54,3 +54,6 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 *.swp
+
+# OCR language data (downloaded at runtime by tesseract.js)
+*.traineddata
